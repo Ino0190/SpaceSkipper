@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 542 68" role="img" aria-labelledby="title">
+  <title id="title">SPACE SKIPPER 遠星航路</title>
+  <g id="jump-gate">
+    <g transform="rotate(31 37 34)" fill="none">
+      <ellipse cx="37" cy="34" rx="15.2" ry="29.4" stroke="#547e8b" stroke-width="2"/>
+      <path d="M23 43C19 24 26 5 37 5c6 0 10 5 13 12M51 27c2 18-4 36-14 36-6 0-11-5-13-12" stroke="#a2e2dc" stroke-width="5"/>
+    </g>
+    <path d="m2 51 31-19-9 12z" fill="#c58151"/>
+    <path d="m14 48 49-29-17 17-15 4z" fill="#f6cf94"/>
+    <path d="m31 40 15-4-8 10-3-5z" fill="#dc955f"/>
+    <path d="m28 37 20-10-11 8z" fill="#f7f1df"/>
+    <path d="m58 13 2 3 4 1-4 1-2 4-1-4-4-1 4-1z" fill="#eaf5ee"/>
+  </g>
+  <g id="wordmark" transform="translate(81 16) skewX(-10)" fill="#f3ecd9" fill-rule="evenodd">
+    <path transform="translate(0 0)" d="M34 0H8L1 7v9l6 5h18v7H2v7h25l7-7v-9l-6-5H10V8h21z"/>
+    <path transform="translate(39 0)" d="M1 35V0h25l7 6v12l-6 6H9v11zm8-18h14l2-2V9l-2-2H9z"/>
+    <path transform="translate(78 0)" d="M0 35L12 0h13l9 35h-9l-2-8H11l-3 8zm13-15h9L18 6z"/>
+    <path transform="translate(117 0)" d="M34 0H10L1 8v20l7 7h24l2-7H12l-3-3V11l4-4h18z"/>
+    <path transform="translate(156 0)" d="M2 35V0h31l-3 7H10v7h19l-3 7H10v7h23l-3 7z"/>
+    <path transform="translate(208 0)" d="M34 0H8L1 7v9l6 5h18v7H2v7h25l7-7v-9l-6-5H10V8h21z"/>
+    <path transform="translate(247 0)" d="M1 35V0h8v14L24 0h11L18 17l17 18H23L9 20v15z"/>
+    <path transform="translate(286 0)" d="M2 0h8v35H2z"/>
+    <path transform="translate(302 0)" d="M1 35V0h25l7 6v12l-6 6H9v11zm8-18h14l2-2V9l-2-2H9z"/>
+    <path transform="translate(341 0)" d="M1 35V0h25l7 6v12l-6 6H9v11zm8-18h14l2-2V9l-2-2H9z"/>
+    <path transform="translate(380 0)" d="M2 35V0h31l-3 7H10v7h19l-3 7H10v7h23l-3 7z"/>
+    <path transform="translate(419 0)" d="M1 35V0h25l7 6v11l-8 6 10 12H24L14 23H9v12zm8-19h14l2-2V9l-2-2H9z"/>
+  </g>
+</svg>
