@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a131e">
+<title>SPACE SKIPPER | 遠星航路</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><img src="assets/farline-logo.svg" width="542" height="68" alt="SPACE SKIPPER"><span>遠星航路</span></div>
+  <nav aria-label="航行メニュー"><button id="mapBtn">星図 <kbd>M</kbd></button><button id="radioBtn">交信 <kbd>C</kbd></button><button id="sound" aria-pressed="true" aria-label="効果音">音 ON</button><button id="help">操作</button></nav>
+</header>
+<main id="space">
+  <canvas id="sky" tabindex="0" aria-label="星系内の航行画面"></canvas>
+  <canvas id="models3d" aria-hidden="true"></canvas>
+  <canvas id="overlay" aria-hidden="true"></canvas>
+  <div id="cameraTools" hidden>
+    <label>視点 <select id="cameraBtn" aria-label="視点">
+      <option value="port">港全景</option><option value="oblique">航行斜視</option><option value="top">真上</option><option value="chase">船尾</option>
+      <option value="inspect">自船を観察</option><option value="helm">操縦席</option>
+    </select></label>
+    <div id="cameraActions" hidden>
+      <button id="zoomOut" aria-label="自船を縮小">−</button><button id="zoomIn" aria-label="自船を拡大">＋</button>
+      <button id="lookAhead" hidden>正面へ</button><button id="helmLaunch" hidden>出港</button><button id="cameraBack">戻る</button>
+    </div>
+  </div>
+  <section id="harbor" aria-label="寄港中">
+    <div class="portCopy"><p class="kicker"><b></b><span id="portType"></span><span class="slash">/</span><span id="portEN"></span></p><h1 id="portName"></h1><p id="portDesc"></p></div>
+    <div class="terminal">
+      <div class="tabs" role="group" aria-label="港内施設"><button data-tab="jobs">依頼局</button><button data-tab="trade">交易所</button><button data-tab="ships">造船所</button><button data-tab="log">航海録</button></div>
+      <div id="office"></div>
+    </div>
+    <div class="launch"><button class="primary" id="launchBtn">出港する <span aria-hidden="true">↗</span></button><span id="routeNote"></span></div>
+  </section>
+  <div id="flightHud" hidden>
+    <div class="sectorLabel"><p class="kicker"><b></b><span id="sysLabel"></span></p><h2 id="objective"></h2><p id="vector"></p></div>
+    <div class="flightTools"><button id="wayBtn">目標切替</button><button id="pilot">自動接近</button><button class="primary" id="act"></button></div>
+    <div id="touch" aria-label="操船"><div><button data-key="ArrowLeft" aria-label="左回頭">↶</button><button data-key="ArrowRight" aria-label="右回頭">↷</button></div><div><button data-key="ArrowDown">制動</button><button data-key="ArrowUp">推進</button><button data-key="Space">発射</button></div></div>
+  </div>
+  <span id="hailAlert" role="status"></span>
+  <button id="portCall" title="この船と交信" hidden>
+    <span class="callHead"><span id="callChannel">港内無線</span><b id="callSource"></b><span class="callLink" id="callLink">交信 ↗</span></span>
+    <span id="callMessage"></span>
+  </button>
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+</main>
+<footer aria-label="船の状態"><div><small>搭乗船</small><strong id="shipInfo"></strong></div><div><small>貨物室</small><strong id="holdInfo"></strong></div><div><small>所持金</small><strong id="cashInfo"></strong></div><div id="shieldBox"><small>シールド</small><strong id="shieldInfo"></strong></div></footer>
+<dialog id="dialog" aria-labelledby="dialogTitle"><div class="dlgHead"><h2 id="dialogTitle"></h2><button id="close" aria-label="閉じる">×</button></div><div id="dialogBody"></div></dialog>
+<script src="flight.js"></script><script src="assets/fleet/catalog.js"></script><script src="vendor/three.min.js"></script><script src="traffic.js"></script><script src="assets/solids/ship-hulls.js"></script><script src="traffic-collision.js"></script><script src="assets/world-surfaces.js"></script><script src="orbit.js"></script><script src="hull-material.js"></script><script src="assets/solids/helm-seats.js"></script><script src="helm-instruments.js"></script><script src="helm.js"></script><script src="port-finish.js"></script><script src="scene3d.js"></script><script src="view.js"></script><script src="drive-audio.js"></script><script src="event-audio.js"></script><script src="market.js"></script><script src="game.js"></script>
+</body></html>
