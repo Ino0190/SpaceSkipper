@@ -39,19 +39,16 @@ function createPortScene(canvas){
   function request(id){
     if(library.has(id))return;
     library.set(id,null);
-    const script=document.createElement('script');
-    script.src='assets/solids/'+id+'.js';
-    script.onload=()=>{
-      const data=FarlineMeshData[id];delete FarlineMeshData[id];script.remove();
-      if(!data)return;
+    FarlineAssets.mesh(id).then(data=>{
       const bytes=Uint8Array.from(atob(data.buffer),c=>c.charCodeAt(0)),v=data.vertices;
       const coords=Float32Array.from(new Int16Array(bytes.buffer,0,3*v),n=>n/250);
       const positions=new T.BufferAttribute(coords,3),normals=new T.BufferAttribute(new Int8Array(bytes.buffer,6*v,3*v),3,true);
       const colourIndex=new Uint8Array(bytes.buffer,9*v,v),index=new T.BufferAttribute(new Uint16Array(bytes.buffer,10*v),1);
       library.set(id,{positions,normals,colourIndex,index,palette:data.palette,labels:data.labels});
-    };
-    script.onerror=()=>script.remove();
-    document.head.append(script);
+    }).catch(error=>{
+      console.error(error);
+      setTimeout(()=>library.delete(id),3000);
+    });
   }
   function geometry(id,paint){
     const key=id+'/'+paint;
@@ -362,7 +359,7 @@ function createPortScene(canvas){
       for(const mesh of objects.values())scene.remove(mesh);
       const gate=Farline.gates[f.system];
       cratePaint.color.set(port.colour);berthSign(port);
-      portFinish.configure(FarlineModels[port.id].stationLights||[]);
+      portFinish.configure(FarlineModels[port.station].stationLights||[]);
       gateGroup.position.set(gate.x,14,gate.y);gateGroup.rotation.y=Math.atan2(gate.dx,gate.dy);
       objects.clear();system=f.system;bearing=port.id==='vesper'?.98:-.55;elevation=.55;
     }
@@ -376,7 +373,7 @@ function createPortScene(canvas){
     }
     const dock=f.docked,berth=traffic.playerBerth(system,game.ship),self=dock?berth:{x:f.x,z:f.y,heading:f.heading};
     count=0;
-    let complete=place('port',port.id,'stock',{x:0,z:0,heading:traffic.stationHeading},0,false,time);
+    let complete=place('port',port.station,'stock',{x:0,z:0,heading:traffic.stationHeading},0,false,time);
     const selfHeight=dock?(berth.height??2):f.height;
     complete=place('self',game.ship.geometry,fit.paint,self,selfHeight,!dock&&thrust,time)&&complete;
     for(const [key,mesh] of objects){
@@ -430,7 +427,7 @@ function createPortScene(canvas){
       zoom=Math.min(w*.78,h*.67)*magnification/(2*sphere.radius*ownMesh.scale.x);
     }else if(dock&&!cockpit){
       yaw=bearing;pitch=elevation;
-      zoom=Math.min(w*(portrait?.89:.56),h*(portrait?.49:.82))/(FarlineModels[port.id].span*traffic.stationScale);
+      zoom=Math.min(w*(portrait?.89:.56),h*(portrait?.49:.82))/(FarlineModels[port.station].span*traffic.stationScale);
       aimX=aimY=aimZ=0;screenX=portrait?.53:.73;screenY=portrait?.23:.46;
     }else zoom=scale*1.16;
     if(cockpit){

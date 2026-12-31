@@ -3,19 +3,27 @@ const Farline=(()=>{
   const factions={
     free:{name:'自由港連盟',paint:'stock'},
     nacre:{name:'瑠璃航路院',paint:'indigo'},
-    forge:{name:'琥珀鋳造組合',paint:'vermilion'}
+    forge:{name:'琥珀鋳造組合',paint:'vermilion'},
+    zeon:{name:'環都公国',paint:'vermilion'},
+    earth:{name:'蒼海連邦艦隊',paint:'stock'},
+    comet:{name:'彗冠同盟',paint:'indigo'},
+    diarchy:{name:'銀河二重帝国',paint:'stock'}
   };
   const paints={stock:'標準船色',indigo:'深藍・氷青',vermilion:'朱銅・砂金'};
   const parts={engine:280,bay:240};
   const ports=[
-    {id:'iora',gateBearing:-44,faction:'free',traffic:['hakucho','shion','yadokari'],name:'イオラ',en:'IORA',site:'自由貿易港',desc:'赤い縞雲を周回する中継港。小型船が諸島星域の各地へ物資を運ぶ。',map:[14,47],links:[1,2,6],price:[58,94,145],colour:'#ebae78'},
-    {id:'serein',gateBearing:136,faction:'free',traffic:['hibari','mizunagi','tsubame'],name:'セレイン',en:'SEREIN',site:'海洋観測港',desc:'海に覆われた惑星。潮汐を測る観測基地は、外から届く精密部品を待っている。',map:[40,22],links:[0,3,5],price:[36,130,162],colour:'#79d2c5'},
-    {id:'talus',gateBearing:-133,faction:'free',traffic:['mizunagi','kamome','yadokari'],name:'タルス',en:'TALUS',site:'鉱業軌道港',desc:'灰色の地表に鉱床が露出する。精錬材は安く、食料は海洋圏の倍近い値が付く。',map:[42,77],links:[0,3,4,6],price:[93,83,86],colour:'#dcacaa'},
-    {id:'vesper',gateBearing:-146,faction:'free',traffic:['yadokari','kurogane','hayate'],name:'ヴェスパー',en:'VESPER',site:'外縁造船港',desc:'青い巨星の衛星軌道に築かれた造船所。琥珀鋳造組合の補給船が、瑠璃航路院の封鎖線を越えて外板を運ぶ。',map:[67,40],links:[1,2,4],price:[75,59,120],colour:'#98bcde',conflict:{escort:'forge',blockade:'nacre'}},
-    {id:'noctis',gateBearing:177,faction:'free',traffic:['hibari','hayate','tsubame'],name:'ノクティス',en:'NOCTIS',site:'薄明の研究港',desc:'星域の外れにある小さな研究施設。瑠璃航路院の記録船が、琥珀鋳造組合の検問に行く手を阻まれている。',map:[85,75],links:[2,3,5],price:[102,155,108],colour:'#c8a7da',conflict:{escort:'nacre',blockade:'forge'}},
-    {id:'ruria',gateBearing:165,faction:'nacre',traffic:['shion','hibari','hakucho'],name:'ルリア',en:'RURIA',site:'航路院中継港',desc:'弧状回廊の中心から灯台が脈打つ。帆翼船の航海士が潮流図を持ち帰り、次の観測便へ手渡す。',map:[74,13],links:[1,4],price:[55,79,156],colour:'#a99bdf'},
-    {id:'cindra',gateBearing:-88,faction:'forge',traffic:['kurogane','mizunagi','kamome'],name:'シンドラ',en:'CINDRA',site:'組合鋳造港',desc:'赤い雲の上で三基の炉が輝く。運鉱艀が着岸し、鋳上がったばかりの部材を積んで出ていく。',map:[13,84],links:[0,2],price:[96,125,67],colour:'#e49a68'}
-  ];
+    {id:'iora',gateBearing:-44,faction:'free',traffic:['hakucho','shion','yadokari'],name:'イオラ',en:'IORA',site:'自由貿易港',desc:'赤い縞雲を周回する中継港。小型船が諸島星域の各地へ物資を運ぶ。',map:[14,47],links:[1,2,6,7,8],price:[58,94,145],colour:'#ebae78'},
+    {id:'serein',gateBearing:136,faction:'free',traffic:['hibari','mizunagi','tsubame'],name:'セレイン',en:'SEREIN',site:'海洋観測港',desc:'海に覆われた惑星。潮汐を測る観測基地は、外から届く精密部品を待っている。',map:[40,22],links:[0,3,5,8],price:[36,130,162],colour:'#79d2c5'},
+    {id:'talus',gateBearing:-133,faction:'free',traffic:['mizunagi','kamome','yadokari'],name:'タルス',en:'TALUS',site:'鉱業軌道港',desc:'灰色の地表に鉱床が露出する。精錬材は安く、食料は海洋圏の倍近い値が付く。',map:[42,77],links:[0,3,4,6,10],price:[93,83,86],colour:'#dcacaa'},
+    {id:'vesper',gateBearing:-146,faction:'free',traffic:['yadokari','kurogane','hayate'],name:'ヴェスパー',en:'VESPER',site:'外縁造船港',desc:'青い巨星の衛星軌道に築かれた造船所。琥珀鋳造組合の補給船が、瑠璃航路院の封鎖線を越えて外板を運ぶ。',map:[67,40],links:[1,2,4,10],price:[75,59,120],colour:'#98bcde',conflict:{escort:'forge',blockade:'nacre'}},
+    {id:'noctis',gateBearing:177,faction:'free',traffic:['hibari','hayate','tsubame'],name:'ノクティス',en:'NOCTIS',site:'薄明の研究港',desc:'星域の外れにある小さな研究施設。瑠璃航路院の記録船が、琥珀鋳造組合の検問に行く手を阻まれている。',map:[85,75],links:[2,3,5,9],price:[102,155,108],colour:'#c8a7da',conflict:{escort:'nacre',blockade:'forge'}},
+    {id:'ruria',gateBearing:165,faction:'nacre',traffic:['shion','hibari','hakucho'],name:'ルリア',en:'RURIA',site:'航路院中継港',desc:'弧状回廊の中心から灯台が脈打つ。帆翼船の航海士が潮流図を持ち帰り、次の観測便へ手渡す。',map:[74,13],links:[1,4,9],price:[55,79,156],colour:'#a99bdf'},
+    {id:'cindra',gateBearing:-88,faction:'forge',traffic:['kurogane','mizunagi','kamome'],name:'シンドラ',en:'CINDRA',site:'組合鋳造港',desc:'赤い雲の上で三基の炉が輝く。運鉱艀が着岸し、鋳上がったばかりの部材を積んで出ていく。',map:[13,84],links:[0,2,7],price:[96,125,67],colour:'#e49a68'},
+    {id:'zeora',surface:'talus',gateBearing:32,faction:'zeon',traffic:['kamome','hakucho','yadokari'],name:'ゼオラ',en:'ZEORA',site:'コロニー群中央港',desc:'環都公国の首府。中央港から伸びる連絡管が一番街・二番街・三番街へ続く。各街区には、長い採光窓を持つ居住筒が二基ずつ並ぶ。',map:[28,89],links:[0,6],price:[91,88,73],colour:'#abb886'},
+    {id:'sol',surface:'serein',station:'serein',gateBearing:102,faction:'earth',traffic:['tsubame','mizunagi','hibari'],name:'ソル',en:'SOL',site:'連邦艦隊母港',desc:'群島の補給基地から軌道港へ物資を送る、海に覆われた連邦の母星。桟橋では朝嶺と駆逐艦しらなみの整備班が交代する。',map:[13,14],links:[0,1],price:[42,104,158],colour:'#85bce8'},
+    {id:'leuca',surface:'noctis',station:'ruria',gateBearing:-106,faction:'comet',traffic:['hayate','kamome','hakucho'],name:'レウカ',en:'LEUCA',site:'彗星艦隊泊地',desc:'彗冠同盟の外征艦隊が帰投する泊地。環状桟橋には母艦へ向かう連絡艇の発着灯が並ぶ。',map:[88,41],links:[4,5],price:[89,71,131],colour:'#9fdcc6'},
+    {id:'velum',surface:'cindra',gateBearing:166,faction:'diarchy',traffic:['kamome','tsunagi','hibari'],name:'ヴェルム',en:'VELUM',site:'双環要塞オルビス',desc:'球殻の北に測時院、南に航路院を置く帝国の首府。白銀の客船環と、真鍮色の傾いた貨物環が取り巻く。自船は外環の青い灯を目印に接岸する。',map:[42,49],links:[2,3],price:[85,116,78],colour:'#c9b785'}
+  ].map(p=>({station:p.id,surface:p.id,...p}));
   const finds=[
     {name:'応答する測量艇',text:'消えかけた船名の下で青い灯が三度またたく。艇内の測量士は軌道港までの同乗を求めている。'},
     {name:'海鳴りの中継器',text:'無人の浮標が海面のうねりを電波に変えている。耳を澄ますと、低い和音の間に観測所の署名が聞こえた。'},
@@ -23,7 +31,11 @@ const Farline=(()=>{
     {name:'眠るドックの識別灯',text:'閉鎖された外縁ドックの誘導灯が、今も入港順を送っている。最後の一隻の呼出符号を読み取った。'},
     {name:'薄明の灯台',text:'古い灯台の記録筒に、航路から消えた船への伝言が残っていた。最後の一行には「帰りを待っている」とある。'},
     {name:'漂う測光帆',text:'傷んだ帆に短い光の列が走る。灯台の観測班が残した、今季最初の潮流記録だった。'},
-    {name:'初炉の標識',text:'古い曳航標には、組合の創設時に最初の鋳塊を運んだ乗組員の名が残っている。'}
+    {name:'初炉の標識',text:'古い曳航標には、組合の創設時に最初の鋳塊を運んだ乗組員の名が残っている。'},
+    {name:'一番街の古い採光鏡',text:'鏡枠の保守端末に最初の入植日の照明記録が残る。三つの街区がそろって朝を迎えた時刻を航海録に写した。'},
+    {name:'外洋観測ブイ',text:'雲の切れ間から青い陸棚が見える。旧式の洋上浮標を経由した潮位記録を母港へ送った。'},
+    {name:'帰投灯の記憶',text:'かすかな灯を追うと、古い母艦の着艦標識が見つかった。点滅の並びを航海録に保存した。'},
+    {name:'二つの標準時計',text:'古い時報ブイから、わずかに音の違う二つの鐘が届く。北府と南府で別々に守られてきた標準時が重なる瞬間を記録した。'}
   ];
   const goods=['保存食','精密部品','精錬材'];
   const ships=[
@@ -36,16 +48,16 @@ const Farline=(()=>{
     {name:'ヒバリ',model:'hibari',type:'電波観測船',capacity:7,accel:102,top:201,turn:2.32,hull:125,cost:1180},
     {name:'シオン',model:'shion',type:'帆翼巡航船',faction:'nacre',capacity:8,accel:146,top:278,turn:2.75,hull:115,cost:1660},
     {name:'クロガネ',model:'kurogane',type:'運鉱艀',faction:'forge',capacity:60,accel:86,top:176,turn:1.70,hull:182,cost:1820},
-    {name:'青羽',model:'aobane',type:'大気圏巡洋艦',faction:'free',capacity:28,accel:119,top:231,turn:1.85,hull:230,cost:3900},
-    {name:'岩城',model:'iwashiro',type:'重巡洋艦',faction:'nacre',capacity:44,accel:89,top:190,turn:1.48,hull:320,cost:6200},
-    {name:'紅凪',model:'beninagi',type:'大型旗艦',faction:'forge',capacity:84,accel:62,top:154,turn:1.19,hull:470,cost:10800},
-    {name:'翠壁',model:'suiheki',type:'戦闘艦',faction:'free',capacity:36,accel:87,top:188,turn:1.46,hull:375,cost:6900},
-    {name:'天蓋',model:'tengai',type:'航宙母艦',faction:'free',capacity:56,accel:78,top:177,turn:1.36,hull:350,cost:8500},
+    {name:'青羽',model:'aobane',type:'大気圏巡洋艦',faction:'zeon',capacity:28,accel:119,top:231,turn:1.85,hull:230,cost:3900},
+    {name:'岩城',model:'iwashiro',type:'重巡洋艦',faction:'zeon',capacity:44,accel:89,top:190,turn:1.48,hull:320,cost:6200},
+    {name:'紅凪',model:'beninagi',type:'大型旗艦',faction:'zeon',capacity:84,accel:62,top:154,turn:1.19,hull:470,cost:10800},
+    {name:'翠壁',model:'suiheki',type:'戦闘艦',faction:'comet',capacity:36,accel:87,top:188,turn:1.46,hull:375,cost:6900},
+    {name:'天蓋',model:'tengai',type:'航宙母艦',faction:'comet',capacity:56,accel:78,top:177,turn:1.36,hull:350,cost:8500},
     {name:'ツナギ',model:'tsunagi',type:'三連コンテナ曳船',capacity:72,accel:65,top:159,turn:1.36,hull:178,cost:2740},
     {name:'白妙',model:'shirotae',type:'長距離巡航艦',faction:'nacre',capacity:34,accel:101,top:237,turn:1.48,hull:285,cost:6460},
-    {name:'黒曜',model:'kokuyo',type:'楔形指揮艦',faction:'forge',capacity:52,accel:77,top:178,turn:1.29,hull:410,cost:7820},
-    {name:'沖田艦',model:'okita',type:'宇宙艦隊旗艦',faction:'free',capacity:42,accel:91,top:198,turn:1.55,hull:345,cost:6650},
-    {name:'ゆきかぜ',model:'yukikaze',type:'宇宙駆逐艦',faction:'free',capacity:10,accel:153,top:265,turn:2.96,hull:158,cost:2560}
+    {name:'黒曜',model:'kokuyo',type:'楔形指揮艦',faction:'diarchy',capacity:52,accel:77,top:178,turn:1.29,hull:410,cost:7820},
+    {name:'朝嶺',model:'okita',type:'宇宙艦隊旗艦',faction:'earth',capacity:42,accel:91,top:198,turn:1.55,hull:345,cost:6650},
+    {name:'しらなみ',model:'yukikaze',type:'宇宙駆逐艦',faction:'earth',capacity:10,accel:153,top:265,turn:2.96,hull:158,cost:2560}
   ];
   // Each port has work of its own. The second dispatch from Serein follows the first delivery.
   const jobs=[
@@ -57,7 +69,8 @@ const Farline=(()=>{
     {origin:1,to:5,name:'測光帆を航路院へ',text:'ルリアの船大工に、織り直した採光帆を届ける。',mass:3,pay:490},
     {origin:5,to:4,name:'薄明域の新しい星暦',text:'航路院の星暦をノクティスの電波観測班に届ける。',mass:2,pay:470},
     {origin:2,to:6,name:'三号炉の試験鉱',text:'タルスで選別した鉱石をシンドラの鋳造工場へ運ぶ。',mass:5,pay:530},
-    {origin:6,to:0,name:'自由港の交換リング',text:'イオラの係留桁に使う交換部材。満載の小型船は荷室の改装も検討したい。',mass:9,pay:760}
+    {origin:6,to:0,name:'自由港の交換リング',text:'イオラの係留桁に使う交換部材。満載の小型船は荷室の改装も検討したい。',mass:9,pay:760},
+    {origin:2,to:10,name:'要塞に時鐘の軸受を届ける',text:'タルスで仕上げた軸受をヴェルムの双環要塞へ。次の時報までに測時院が受け取りたいという。',mass:2,pay:510}
   ];
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),angle=x=>Math.atan2(Math.sin(x),Math.cos(x));
   function course(from,to){
@@ -84,7 +97,7 @@ const Farline=(()=>{
     const p=ports[s.port],to=p.links[(s.delivered+s.port)%p.links.length];
     list.push({id:-1,origin:s.port,to,name:'定期郵便を運ぶ',text:ports[to].name+'港で待つ郵便局へ、封緘した郵袋を引き渡す。',mass:1,pay:230});
     const other=p.links[(s.delivered+s.port+1)%p.links.length];
-    const freight=['生活物資','観測機材','鉱石','補修用外板','記録媒体','測光装置','炉材'][s.port];
+    const freight=['生活物資','観測機材','鉱石','補修用外板','記録媒体','測光装置','炉材','採光鏡の駆動部','医療用品','甲板用誘導灯','時鐘の交換部品'][s.port];
     for(const [id,target,mass,pay] of [[-2,to,12,870],[-3,other,32,2070]]){
       list.push({id,origin:s.port,to:target,mass,pay,name:freight+'の一括輸送（'+mass+' t）',
         text:ports[target].name+'の荷捌き場へ、'+freight+'をまとめて搬入する。'});
@@ -112,6 +125,9 @@ const Farline=(()=>{
   function art(ship,fit){
     const geometry=ship.model+(fit.engine?'-e':'')+(fit.bay?'-b':'');
     return {geometry,image:geometry+(fit.paint==='stock'?'':'-'+fit.paint)};
+  }
+  function soldAt(ship,port){
+    return !ship.faction||ship.faction===port.faction;
   }
   function shipPrice(i,system){
     const ship=ships[i];return ship.faction===ports[system].faction?Math.round(ship.cost*.85):ship.cost;
@@ -341,6 +357,7 @@ const Farline=(()=>{
     function buyShip(i){
       return dockAction(()=>{if(!ships[i]||s.ship===i)return '';
         const spec=shipSpec(i,outfit(s,i)),price=shipPrice(i,system);
+        if(!s.owned.includes(i)&&!soldAt(spec,ports[system]))return factions[spec.faction].name+'の港で購入できます。';
         if(used(s)>spec.capacity)return '現在の積み荷が新しい船に収まりません。';
         if(!s.owned.includes(i)){if(s.credits<price)return '購入資金が足りません。';s.credits-=price;s.owned.push(i);}
         s.ship=i;active=spec;shield=spec.hull;return spec.name+'に乗り換えました。';});
@@ -731,5 +748,5 @@ const Farline=(()=>{
       takeEvent(){const e=event;event=null;return e;},
       get flight(){return flightState();}};
   }
-  return {ports,gates,hullScale,stationScale,jumpDuration,jumpRange,finds,goods,ships,parts,paints,factions,outfit,shipSpec,shipPrice,art,course,offers,used,margin,create};
+  return {ports,gates,hullScale,stationScale,jumpDuration,jumpRange,finds,goods,ships,parts,paints,factions,outfit,shipSpec,shipPrice,soldAt,art,course,offers,used,margin,create};
 })();

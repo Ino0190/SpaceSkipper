@@ -21,13 +21,13 @@ function createSectorView(canvas){
   }
   let g=backdrop,active3D=false,isDocked=true,targets=[];
   let pointer=null,hover=null,nextProbe=0;
-  const worlds=Farline.ports.map(p=>{const img=new Image();img.src='assets/'+p.id+'.webp';return img;});
+  const worlds=Farline.ports.map(p=>{const img=new Image();img.src='assets/'+p.surface+'.webp';return img;});
   const fleet=FarlineModels,images=new Map();
   function sprite(id,view,x,y,width){
     const key=id+'-'+view;
     let image=images.get(key);
     if(!image){
-      image=new Image();image.src='assets/fleet/'+key+'.webp';images.set(key,image);
+      image=new Image();FarlineAssets.setImage(image,key);images.set(key,image);
     }
     if(!image.complete||!image.naturalWidth)return;
     const height=width*image.naturalHeight/image.naturalWidth;
@@ -81,14 +81,14 @@ function createSectorView(canvas){
   }
   function fallback(game,time,thrust,dock,portrait){
     const f=game.flight,port=Farline.ports[f.system],center={x:w*.5,y:h*.54};
-    const span=fleet[port.id].span,metre=FarlineTraffic.stationScale;
+    const span=fleet[port.station].span,metre=FarlineTraffic.stationScale;
     const chartWidth=portrait?Math.min(w*.63,h*.30):Math.min(w*.43,h*.65);
     const zoom=dock?chartWidth/(span*metre):scale;
     const px=x=>dock?w*(portrait?.52:.72)+x*zoom:center.x+(x-f.x)*zoom;
     const py=z=>dock?h*(portrait?.23:.43)+z*zoom:center.y+(z-f.y)*zoom;
     g.save();g.translate(px(0),py(0));g.rotate(FarlineTraffic.stationHeading);
-    sprite(port.id,'top',0,0,span*metre*zoom);
-    for(const [type,x,,z] of fleet[port.id].stationLights||[]){
+    sprite(port.station,'top',0,0,span*metre*zoom);
+    for(const [type,x,,z] of fleet[port.station].stationLights||[]){
       if(type!==9)continue; // Crane and mast beacons are visible from overhead.
       const pulse=Math.pow(.5+.5*Math.cos(time*2.18+x*.019),8);
       g.globalAlpha=.16+.82*pulse;g.fillStyle='#ff866c';

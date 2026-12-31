@@ -15,7 +15,15 @@ const FarlineTraffic=(()=>{
     {visitingFlags:['nacre','nacre',null],names:['織星','遠耳','夕凪','絹雲','北辰','糸巻','天衣'],convoy:['tsubame','shion'],cargo:'張り替え用の測光帆',berth:['tsubame',37,0,0],player:[-38,53,Math.PI],anchor:'hayate',
       pier:'航路院の係留桁',railOffset:11.2,work:'次の便の星暦を受け取りました。灯台守の署名を待っています。'},
     {visitingFlags:['forge',null,'forge'],names:['赤金','炉冷まし','火渡り','鉄雨','明け荷','火先','鋳鐘'],convoy:['yadokari','kurogane'],cargo:'焼き上がった炉材',berth:['kamome',17,27,Math.PI/2],player:[-15,42,Math.PI/2],anchor:'yadokari',
-      pier:'鋳塊積出し岸壁',railOffset:-10.8,work:'鋳塊の温度が下がりました。荷役班が順番に固定しています。'}
+      pier:'鋳塊積出し岸壁',railOffset:-10.8,work:'鋳塊の温度が下がりました。荷役班が順番に固定しています。'},
+    {visitingFlags:[null,'zeon','zeon'],names:['緑風','朝窓','環守','渡し鳥','日送り','真鍮','町便り'],convoy:['hayate','kamome'],cargo:'居住区の鏡材',berth:['kamome',22,3,0],player:[-34,8,Math.PI],anchor:'tsubame',
+      pier:'中央港貨物桟橋',railOffset:5,work:'三番街行きの鏡枠を搬入したら、二番街から野菜を積んで戻ります。'},
+    {visitingFlags:['earth',null,'earth'],names:['朝波','南洋','汐風','白浜','海図','早瀬','潮汐'],convoy:['hayate','kamome'],cargo:'艦隊の糧食',berth:['kamome',50,4,0],player:[-21,32,1.2],anchor:'hakucho',
+      pier:'補給桟橋',railOffset:-10.5,work:'洋上基地から届いた糧食を母港の補給艇に引き渡します。'},
+    {visitingFlags:['comet','comet',null],names:['灯輪','細氷','天幕','白砂','外環','薄明','星霜'],convoy:['hayate','kamome'],cargo:'飛行甲板の標識灯',berth:['tsubame',37,0,0],player:[-38,53,Math.PI],anchor:'hayate',
+      pier:'環状補給桟橋',railOffset:11.2,work:'母艦の灯火係に予備の進入灯を引き渡しています。'},
+    {visitingFlags:[null,'diarchy','diarchy'],names:['渡環','金糸','測標','朝鐘','夕鐘','双鍵','時刻表'],convoy:['hayate','kamome'],cargo:'航路標の交換部品',berth:['kamome',78,8,0],player:[-79,8,Math.PI],anchor:'tsubame',
+      pier:'外環貨物桟橋',railOffset:-8,work:'時報ブイの時計を南府へ引き渡したら、整備済みの一組を受け取ります。'}
   ];
   const work={
     hakucho:'客室から惑星が見えるよう、いま外側の周回航路を回っています。',
@@ -30,12 +38,12 @@ const FarlineTraffic=(()=>{
     hayate:'跳躍点へ続く航路を測量中です。折り返して港に記録を届けます。'
   };
   const specs=new Map(Farline.ships.map(s=>[s.model,s]));
-  const guardNames=['野分','潮路','山風','鉄梭','薄氷','青波','飛鉄'];
+  const guardNames=['野分','潮路','山風','鉄梭','薄氷','青波','飛鉄','城門','海峰','流霜','門衛'];
   function fleetShip(model,faction){
     const base=specs.get(model),paint=base.faction?'stock':Farline.factions[faction].paint;
     return {...base,...Farline.art(base,{paint}),paint};
   }
-  const patrol={faction:'free',route:[0,1,3,2],period:109,anchorage:[-207,-94]};
+  const patrol={faction:'earth',route:[8,0,1],period:109,anchorage:[-207,-94]};
   const navyRoutes=[
     {faction:'free',model:'misago',type:'フリゲート',hull:'ミサゴ',name:'朝凪',anchorage:[-115,96],route:[0,1,3,4,2],period:64,mission:'自由港を巡って、各港の守備隊から航路の異常を引き継いでいます。'},
     {faction:'nacre',model:'tsukiyumi',type:'観測巡洋艦',hull:'月弓',name:'望弦',anchorage:[-85,-140],route:[5,1,3,4],period:57,mission:'跳躍門の航路標識を観測しています。次の港へ、新しい星暦を届けるところです。'},
@@ -43,15 +51,15 @@ const FarlineTraffic=(()=>{
     {faction:'free',name:'潮倉',route:[0,2,0,1],period:87,berth:[221,-105],loads:{0:'整備用の交換ポンプ',1:'観測棟の糧食',2:'鉱業港の給水容器'}},
     {faction:'nacre',name:'星籠',route:[5,4,5,1],period:91,berth:[224,112],loads:{5:'観測記録の保管函',4:'交換用の測光器',1:'海洋観測用の浮標'}},
     {faction:'forge',name:'炉継',route:[6,2,3,2],period:96,berth:[258,6],loads:{6:'分析用の鉱石標本',2:'鉱石選別機の替え枠',3:'修繕ドックの船体外板'}},
-    {faction:'free',model:'aobane',type:'大気圏巡洋艦',name:'風見',anchorage:[105,-215],route:[0,1,3,2],period:82,mission:'海洋港の雲頂観測班との連絡便です。次の交替班を連れて戻ります。'},
-    {faction:'nacre',model:'iwashiro',type:'重巡洋艦',name:'紫嶺',anchorage:[-215,48],route:[5,4,3,1],period:103,mission:'観測船の帰港を待っています。高い艦橋からは、外港の標識灯がよく見えます。'},
-    {faction:'forge',model:'beninagi',type:'大型旗艦',name:'赫星',anchorage:[-170,-195],route:[6,2,3,1,0],period:117,mission:'こちら鋳造組合の移動司令部。各港で交替の乗員と補給品を受け入れています。'},
-    {faction:'free',model:'suiheki',type:'戦闘艦',name:'遠雷',anchorage:[187,-105],route:[0,2,3,1],period:111,mission:'こちら遠雷。外港から船団の帰りを見届けたら、次の星系へ向かいます。'},
-    {faction:'free',model:'tengai',type:'航宙母艦',name:'渡雲',anchorage:[-106,187],route:[0,1,5,4,2],period:105,mission:'こちら渡雲の甲板管制。外港を通る間に連絡機を一周させ、左舷の白線に戻します。'},
+    {faction:'zeon',model:'aobane',type:'大気圏巡洋艦',name:'風見',anchorage:[105,-215],route:[7,0,1,0],period:82,mission:'海洋港の雲頂観測班との連絡便です。次の交替班を連れて戻ります。'},
+    {faction:'zeon',model:'iwashiro',type:'重巡洋艦',name:'紫嶺',anchorage:[-215,48],route:[6,7,0,2],period:103,mission:'観測船の帰港を待っています。高い艦橋からは、外港の標識灯がよく見えます。'},
+    {faction:'zeon',model:'beninagi',type:'大型旗艦',name:'赫星',anchorage:[-170,-195],route:[7,6,2,0],period:117,mission:'こちら公国の移動司令部。各港で交替の乗員と補給品を受け入れています。'},
+    {faction:'comet',model:'suiheki',type:'戦闘艦',name:'遠雷',anchorage:[187,-105],route:[9,4,2,4],period:111,mission:'こちら遠雷。外港から船団の帰りを見届けたら、次の星系へ向かいます。'},
+    {faction:'comet',model:'tengai',type:'航宙母艦',name:'渡雲',anchorage:[-106,187],route:[9,5,1,3,4],period:105,mission:'こちら渡雲の甲板管制。外港を通る間に連絡機を一周させ、左舷の白線に戻します。'},
     {faction:'nacre',model:'shirotae',type:'長距離巡航艦',name:'白露',anchorage:[156,201],route:[5,1,0,2,4],period:107,mission:'白露です。航路院の時計を合わせながら、中継港の間を長駆しています。'},
-    {faction:'forge',model:'kokuyo',type:'楔形指揮艦',name:'黒潮',anchorage:[-165,-172],route:[6,2,3,1,0],period:119,mission:'こちら黒潮。外港の管制室で、遅れている輸送船の到着を待っています。'},
-    {...patrol,model:'okita',type:'宇宙艦隊旗艦',name:'沖田艦',role:'旗艦',mission:'沖田だ。ゆきかぜと外港を巡航中だ。次の寄港地まで、こちらの航跡をたどれる。'},
-    {...patrol,model:'yukikaze',type:'宇宙駆逐艦',name:'ゆきかぜ',role:'随伴艦',leader:'okita',mission:'艦長の古代守です。旗艦の右舷後方を航行しています。こちらからも、あなたの船が見えます。'}
+    {faction:'diarchy',model:'kokuyo',type:'楔形指揮艦',name:'黒潮',anchorage:[-165,-172],route:[10,2,3],period:119,mission:'こちら帝国巡察艦、黒潮。双環要塞とタルス、ヴェスパーの間で荷役船の通行を見届けています。'},
+    {...patrol,model:'okita',type:'宇宙艦隊旗艦',name:'朝嶺',role:'旗艦',mission:'こちら旗艦、朝嶺。しらなみと外港を巡航中だ。次の寄港地まで、こちらの航跡をたどれる。'},
+    {...patrol,model:'yukikaze',type:'宇宙駆逐艦',name:'しらなみ',role:'随伴艦',leader:'okita',mission:'こちらしらなみ。旗艦の右舷後方を航行しています。こちらからも、あなたの船が見えます。'}
   ];
   function supplyShip(faction){
     return navalHull('isaribi','漁火','艦隊輸送艦',Farline.factions[faction].paint);
@@ -93,7 +101,7 @@ const FarlineTraffic=(()=>{
   });
   const guardCalls=[
     ['汐音','港明かり'],['泡雪','浦波'],['砂燕','岩戸'],['綾波','錨星'],
-    ['月白','夜灯'],['細波','澪標'],['鉄紺','火口']
+    ['月白','夜灯'],['細波','澪標'],['鉄紺','火口'],['緑門','街灯'],['岬守','海霧'],['白環','淡雪'],['西の鍵','東の鍵']
   ];
   function navalHull(key,name,type,paint='stock'){
     const model='naval-'+key;
@@ -188,7 +196,7 @@ const FarlineTraffic=(()=>{
   });
   const distressShips=[
     ['浜茄子','kamome'],['浮標丸','mizunagi'],['赤錆','kurogane'],['綿雲','tsubame'],
-    ['夜半','hayate'],['風待ち','shion'],['小炉','kamome']
+    ['夜半','hayate'],['風待ち','shion'],['小炉','kamome'],['庭舟','kamome'],['潮鷺','tsubame'],['薄雲','hayate'],['鐘楼丸','kamome']
   ].map(([name,model],system)=>{
     const base=specs.get(model),paint='stock';
     return {id:'distress',distress:true,slot:8,system,name,operator:'無所属',ship:{...base,...Farline.art(base,{paint}),paint}};

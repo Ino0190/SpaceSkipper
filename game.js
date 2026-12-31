@@ -104,10 +104,14 @@
     }else if(tab==='ships'){
       const opening=node('div',null,'yardHead');
       opening.append(node('strong','搭乗船　'+game.ship.name),btn('搭乗船を改装',workshop,'compactGold'));box.append(opening);
-      ships.forEach((_,i)=>{const fit=model.outfit(s,i),ship=model.shipSpec(i,fit),price=model.shipPrice(i,f.system),owned=s.owned.includes(i);const b=btn(i===s.ship?'搭乗中':owned?'乗換':'購入',()=>{notice(game.buyShip(i));save();refreshPort();});
+      ships.forEach((base,i)=>{
+        const owned=s.owned.includes(i);
+        if(!owned&&!model.soldAt(base,p))return;
+        const fit=model.outfit(s,i),ship=model.shipSpec(i,fit),price=model.shipPrice(i,f.system);
+        const b=btn(i===s.ship?'搭乗中':owned?'乗換':'購入',()=>{notice(game.buyShip(i));save();refreshPort();});
         b.disabled=i===s.ship||(!owned&&s.credits<price)||model.used(s)>ship.capacity;
-        const entry=row(ship.name+'　'+ship.type,'全長 '+FarlineModels[ship.geometry].size[0].toFixed(1)+' m　·　'+ship.capacity+' t　·　最高速 '+ship.top+(owned?'':'　·　'+fmt(price)+' Cr')+(ship.faction?'　'+model.factions[ship.faction].name+(ship.faction===p.faction?' 本拠地価格':''):''),[b]);
-        const photo=node('img',null,'shipPortrait');photo.src='assets/fleet/'+ship.image+'-hero.webp';photo.alt='';
+        const entry=row(ship.name+'　'+ship.type,'全長 '+FarlineModels[ship.geometry].size[0].toFixed(1)+' m　·　'+ship.capacity+' t　·　最高速 '+ship.top+(owned?'':'　·　'+fmt(price)+' Cr')+(ship.faction?'　'+model.factions[ship.faction].name+(owned?'':' 領内限定'):''),[b]);
+        const photo=node('img',null,'shipPortrait');FarlineAssets.setImage(photo,ship.image+'-hero');photo.alt='';
         const inspect=btn(null,()=>inspectShip(ship),'inspectShip');
         inspect.title=ship.name+'の外観を見る';inspect.setAttribute('aria-label',inspect.title);
         inspect.append(photo);entry.classList.add('shipRow');entry.prepend(inspect);box.append(entry);
@@ -293,9 +297,11 @@
     const info=node('div',null,'mapDetails'),actions=node('div',null,'dialogActions');box.append(info,actions);
     function select(idx){
       mapPick=idx;const route=model.course(f.system,idx),p=ports[idx],all=[f.system,...route];
-      const picture=node('img',null,'portPortrait');picture.alt='';picture.src='assets/fleet/'+p.id+'-hero.webp';
+      const picture=node('img',null,'portPortrait');picture.alt='';FarlineAssets.setImage(picture,p.station+'-hero');
       const details=node('div');
       details.append(node('h3',p.name+'　'+p.site),node('p',model.factions[p.faction].name+'　'+p.desc,'note'),node('small',(game.s.visited.includes(idx)?'寄港済み':'未寄港')+(game.s.survey.includes(idx)?'　·　信号調査済み':'')+(p.conflict?'　·　係争航路　'+model.factions[p.conflict.escort].name+'の護送船団3隻 ／ '+model.factions[p.conflict.blockade].name+'の封鎖艦隊3隻':''),'sub'));
+      const localShips=ships.filter(ship=>ship.faction&&model.soldAt(ship,p));
+      if(localShips.length)details.append(node('small','領内限定船　'+localShips.map(ship=>ship.name).join('・'),'sub'));
       const visitors=FarlineTraffic.navyAt(idx,clock);
       details.append(node('small','港の守備隊 '+FarlineTraffic.garrisons[idx].length+'隻'+
         (visitors.length?'　·　星系内の軍艦 '+visitors.map(c=>c.operator+'「'+c.name+'」').join('、'):''),'sub'));
@@ -364,7 +370,7 @@
     if(contact&&!roster.includes(contact)){radio(null,true);return;}
     const box=showDialog(contact?contact.name+' と交信':port.name+'の交信圏');
     function portrait(c){
-      const img=node('img');img.alt='';img.src='assets/fleet/'+c.ship.image+'-hero.webp';return img;
+      const img=node('img');img.alt='';FarlineAssets.setImage(img,c.ship.image+'-hero');return img;
     }
     if(!contact){
       const list=node('div',null,'radioList');
@@ -455,7 +461,7 @@
     const contact=FarlineTraffic.caller(call),box=showDialog(contact.name+' からの通信');
     const head=node('div',null,'radioHead'),identity=node('div');
     identity.append(node('strong','所属　'+FarlineTraffic.affiliation(contact,f)+' · '+contact.ship.type),node('p',game.ship.name+'宛て　／　'+ports[f.system].name+'星系','note'));
-    const image=node('img');image.alt='';image.src='assets/fleet/'+contact.ship.image+'-hero.webp';
+    const image=node('img');image.alt='';FarlineAssets.setImage(image,contact.ship.image+'-hero');
     head.append(identity,image);
     const reply=node('p','「'+call.message+'」','radioReply'),actions=node('div',null,'radioActions');
     function choice(label,value,enabled=true){
@@ -529,12 +535,12 @@
       const {span,size}=FarlineModels[spec.geometry],label=node('figcaption',spec.name+'　'+size[0].toFixed(1)+' × '+size[2].toFixed(1)+' m');
       const figure=node('figure'),lane=node('div',null,'scaleLane'),top=node('img');
       lane.style.aspectRatio=commonSpan+'/'+(size[2]+commonSpan*.06);
-      top.src='assets/fleet/'+spec.image+'-top.webp';top.alt=spec.name+'の上面';
+      FarlineAssets.setImage(top,spec.image+'-top');top.alt=spec.name+'の上面';
       top.style.width=(100*span/commonSpan)+'%';lane.append(top);figure.append(label,lane);compare.append(figure);
     }
     function select(key){
       const comparing=key==='scale';picture.hidden=comparing;compare.hidden=!comparing;
-      if(!comparing)picture.src='assets/fleet/'+ship.image+'-'+key+'.webp';
+      if(!comparing)FarlineAssets.setImage(picture,ship.image+'-'+key);
       for(const [id,label] of views){
         controls.querySelector('[data-view="'+id+'"]').setAttribute('aria-pressed',String(key===id));
         if(key===id&&!comparing)picture.alt=ship.name+'を'+label+'から見た船体';
@@ -576,7 +582,7 @@
     choices('塗装','paint',Object.entries(model.paints));
     function update(){
       const q=game.quote(draft),spec=q.spec,geometry=FarlineModels[spec.geometry],base=FarlineModels[ship.model];
-      picture.src='assets/fleet/'+spec.image+'-hero.webp';
+      FarlineAssets.setImage(picture,spec.image+'-hero');
       picture.style.width=Math.min(100,80*geometry.heroWidth/base.heroWidth)+'%';
       const old=game.ship,oldGeo=FarlineModels[old.geometry];
       stats.replaceChildren();

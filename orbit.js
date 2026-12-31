@@ -65,12 +65,12 @@ function createOrbitalSky(T){
       }`}));
   ring.renderOrder=1;rig.add(ring);
   const loader=new T.TextureLoader(),textures=new Map();
-  const atmospheres=[0xe7a984,0x95e5f4,0xaca9bc,0x9aceff,0xc3b6ec,0xc3d5ff,0xec9f78];
+  const atmospheres=[0xe7a984,0x95e5f4,0xaca9bc,0x9aceff,0xc3b6ec,0xc3d5ff,0xec9f78,0xb5c398,0xa1dcff,0xa5e6cd,0xd6bb9b];
   const inverseRig=new T.Quaternion();
   let current=-1;
   function draw(renderer,flight,time,w,h,dock,focus,bearing,elevation,chase,lookHeading,lookPitch){
     if(current!==flight.system){
-      current=flight.system;const id=Farline.ports[current].id;
+      current=flight.system;const id=Farline.ports[current].surface;
       if(!textures.has(id)){
         const tex=loader.load(FarlineSurfaces[id]);tex.colorSpace=T.SRGBColorSpace;
         tex.wrapS=T.RepeatWrapping;textures.set(id,tex);
