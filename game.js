@@ -1,9 +1,5 @@
 'use strict';
-const enterPort = document.getElementById('titleStart');
-enterPort.disabled = false;
-enterPort.focus({preventScroll:true});
-enterPort.addEventListener('click', () => {
-  document.getElementById('gameTitle').close();
+(()=>{
   const $=id=>document.getElementById(id),model=Farline,ports=model.ports,ships=model.ships;
   const key='farline.captain.1',soundKey='farline.fx';
   function read(name){try{return JSON.parse(localStorage.getItem(name));}catch{return null;}}
@@ -666,5 +662,4 @@ enterPort.addEventListener('click', () => {
     engineSound();portChannel(clock);view.draw(game,clock,game.flight.engineLoad,currentCall?.contact);requestAnimationFrame(frame);
   }
   soundButton();refreshPort();view.resize();window.addEventListener('resize',view.resize);requestAnimationFrame(frame);
-  $('launchBtn').focus({preventScroll:true});
-},{once:true});
+})();
