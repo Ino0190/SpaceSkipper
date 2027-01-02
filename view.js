@@ -149,8 +149,8 @@ function createSectorView(canvas){
     const y=Math.max(4,Math.min(h-height-4,pointer.y>height+12?pointer.y-height-9:pointer.y+14));
     g.fillStyle='#10212af2';g.fillRect(x,y,width,height);
     g.fillStyle='#8bd9d0';g.fillRect(x,y,2,height);
-    g.fillStyle='#f1f6f6';g.fillText(heading,x+10,y+13,width-16);
-    g.font='12px system-ui,sans-serif';g.fillStyle='#b3ece3';g.fillText(flag,x+10,y+31,width-16);
+    g.fillStyle='#f1f6f6';g.fillText(window.arcadeText(heading),x+10,y+13,width-16);
+    g.font='12px system-ui,sans-serif';g.fillStyle='#b3ece3';g.fillText(window.arcadeText(flag),x+10,y+31,width-16);
     g.restore();
   }
   function markPlayer(bounds,name){
@@ -180,8 +180,8 @@ function createSectorView(canvas){
     g.fillStyle=dark;g.fillRect(x,y,width,height);
     g.strokeStyle=accent;g.lineWidth=1;g.strokeRect(x+.5,y+.5,width-1,height-1);
     g.fillStyle=accent;g.fillRect(x,y,badge,height);
-    g.fillStyle=dark;g.fillText('自船',x+5,y+height/2);
-    g.fillStyle='#f5faee';g.fillText(name,x+badge+8,y+height/2);
+    g.fillStyle=dark;g.fillText(window.arcadeText('自船'),x+5,y+height/2);
+    g.fillStyle='#f5faee';g.fillText(window.arcadeText(name),x+badge+8,y+height/2);
     g.restore();
   }
   function draw(game,t,thrust,contactOnAir){
@@ -237,7 +237,7 @@ function createSectorView(canvas){
         g.save();g.lineWidth=1;g.strokeStyle='#95cfc3';g.beginPath();
         g.moveTo(x,y);g.lineTo(x+8,y-12);g.lineTo(x+15,y-12);g.stroke();
         g.font='600 11px system-ui,sans-serif';g.textAlign='left';g.lineWidth=3;g.strokeStyle='#0c1924';
-        g.strokeText(contactOnAir.name,x+18,y-9);g.fillStyle='#ccf1e6';g.fillText(contactOnAir.name,x+18,y-9);g.restore();
+        g.strokeText(window.arcadeText(contactOnAir.name),x+18,y-9);g.fillStyle='#ccf1e6';g.fillText(window.arcadeText(contactOnAir.name),x+18,y-9);g.restore();
       }
     }
     if(hover&&!FarlineTraffic.contacts(f,t).includes(hover))hover=null;
@@ -257,7 +257,7 @@ function createSectorView(canvas){
         g.save();g.strokeStyle=colour;g.lineWidth=1;g.globalAlpha=.45+.4*Math.pow(Math.cos(t*2.4),2);
         g.beginPath();g.arc(p.x,p.y,Math.max(14,27*(p.pixels||scale)),0,2*Math.PI);g.stroke();
         g.globalAlpha=1;g.font='600 12px system-ui,sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#111b26';
-        const labelY=p.y-Math.max(20,32*(p.pixels||scale));g.strokeText(label,p.x,labelY);g.fillStyle=colour;g.fillText(label,p.x,labelY);g.restore();
+        const labelY=p.y-Math.max(20,32*(p.pixels||scale));g.strokeText(window.arcadeText(label),p.x,labelY);g.fillStyle=colour;g.fillText(window.arcadeText(label),p.x,labelY);g.restore();
       }
     }
     const gate=Farline.gates[f.system];
@@ -277,7 +277,7 @@ function createSectorView(canvas){
       const label=f.gateTo==null?'ワープ門 · 行き先未設定':'ワープ門 → '+Farline.ports[f.gateTo].name;
       const pos=active3D?scene.project(gate.x,gate.y,14+gate.radius+18):{x:p.x,y:p.y-r};pos.y-=9;
       g.save();g.font='600 12px system-ui,sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#101d29';
-      g.strokeText(label,pos.x,pos.y);g.fillStyle=armed?'#b6f4df':'#a6bbbf';g.fillText(label,pos.x,pos.y);g.restore();
+      g.strokeText(window.arcadeText(label),pos.x,pos.y);g.fillStyle=armed?'#b6f4df':'#a6bbbf';g.fillText(window.arcadeText(label),pos.x,pos.y);g.restore();
     }
     if(marker.visible!==false&&f.target==='survey'){poly([[tx,ty-9],[tx+7,ty],[tx,ty+8],[tx-7,ty]],'#77b6b3');}
     let dx=tx-center.x,dy=ty-center.y;
@@ -298,7 +298,7 @@ function createSectorView(canvas){
       const label=FarlineTraffic.fleetName(flagship)+'　3隻';
       g.save();g.font='600 11px system-ui,sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#111b26';
       const half=g.measureText(label).width/2,labelX=Math.max(half+3,Math.min(w-half-3,p.x)),labelY=p.y-21;
-      g.strokeText(label,labelX,labelY);g.fillStyle=enemy?'#ffad88':'#9ee1d4';g.fillText(label,labelX,labelY);g.restore();
+      g.strokeText(window.arcadeText(label),labelX,labelY);g.fillStyle=enemy?'#ffad88':'#9ee1d4';g.fillText(window.arcadeText(label),labelX,labelY);g.restore();
     }
     g.save();g.lineCap='round';
     for(const b of f.bolts){

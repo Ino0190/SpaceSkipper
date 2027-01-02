@@ -140,8 +140,8 @@ function createFarlineHelm(T){
   function placard(label,sub){
     const canvas=document.createElement('canvas');canvas.width=512;canvas.height=96;
     const g=canvas.getContext('2d');g.fillStyle='#283032';g.fillRect(0,0,512,96);
-    g.fillStyle='#eed0a0';g.font='bold 47px sans-serif';g.fillText(label,14,49);
-    g.fillStyle='#c9d1c6';g.font='25px monospace';g.fillText(sub,17,81);
+    g.fillStyle='#eed0a0';g.font='bold 47px sans-serif';g.fillText(window.arcadeText(label),14,49);
+    g.fillStyle='#c9d1c6';g.font='25px monospace';g.fillText(window.arcadeText(sub),17,81);
     const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
     return new T.MeshBasicMaterial({map});
   }
@@ -158,10 +158,10 @@ function createFarlineHelm(T){
       if(major&&(!compass||i<ticks)){
         const value=compass?String(i*5).padStart(3,'0'):Math.round(100*i/ticks);
         g.font='bold '+(compass?'19':'23')+'px monospace';g.fillStyle='#e0dec9';g.textAlign='center';g.textBaseline='middle';
-        g.fillText(value,Math.sin(a)*79,-Math.cos(a)*79);
+        g.fillText(window.arcadeText(value),Math.sin(a)*79,-Math.cos(a)*79);
       }
     }
-    g.fillStyle='#a8c2bb';g.font='bold 18px sans-serif';g.textAlign='center';g.fillText(compass?'方位':'積載 %',0,40);
+    g.fillStyle='#a8c2bb';g.font='bold 18px sans-serif';g.textAlign='center';g.fillText(window.arcadeText(compass?'方位':'積載 %'),0,40);
     const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
     round(p,black,x,y,z,r+.014,.038,40);round(p,alloy,x,y,z+.018,r+.006,.016,40);
     round(p,black,x,y,z+.032,r+.002,.013,40);

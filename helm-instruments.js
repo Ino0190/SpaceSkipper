@@ -12,7 +12,7 @@ function createHelmInstruments(T){
   const white='#def1e6',green='#7be2c7',amber='#f6be72',muted='#8eafb0',line='#34535a';
   function text(g,value,x,y,size,colour=white,align='left',weight=550){
     g.fillStyle=colour;g.font=weight+' '+size+'px ui-monospace, Menlo, "Hiragino Sans", monospace';
-    g.textBaseline='middle';g.textAlign=align;g.fillText(value,x,y);
+    g.textBaseline='middle';g.textAlign=align;g.fillText(window.arcadeText(value),x,y);
   }
   function rule(g,x,y,xx,yy,colour,width=2){
     g.strokeStyle=colour;g.lineWidth=width;g.beginPath();g.moveTo(x,y);g.lineTo(xx,yy);g.stroke();

@@ -38,10 +38,15 @@
   }
 
 </style>
+<style>
+.arcade-language{display:inline-flex;align-items:center;justify-content:center;min-height:34px;width:max-content;justify-self:start;padding:3px 9px;margin:3px;border:1px solid currentColor;border-radius:5px;background:transparent;color:inherit;font:700 13px/1.15 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.arcade-language:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+</style>
+<script src="arcade-language.js"></script>
 </head>
 <body>
 <dialog id="gameTitle" aria-labelledby="titleName">
-  <div class="title-content">
+  <div class="title-content"><button type="button" class="arcade-language" data-arcade-language lang="en">English</button>
     <h1 id="titleName"><img src="assets/farline-logo.svg" alt="SPACE SKIPPER 遠星航路"></h1>
     <p>連絡艇ツバメで星々の港を結び、貨物とともに次の星系へ。</p>
     <button type="button" id="titleStart" disabled>宇宙港へ</button>
@@ -53,7 +58,7 @@
   document.getElementById('gameTitle').addEventListener('cancel', event => event.preventDefault());
 </script>
 <header>
-  <div class="harbor-brand"><a class="arcade-return" href="https://ino0190.github.io/INOARCADE/#library">← アーケードに戻る</a><div class="brand"><img src="assets/farline-logo.svg" width="542" height="68" alt="SPACE SKIPPER"><span>遠星航路</span></div>
+  <div class="harbor-brand"><button type="button" class="arcade-language" data-arcade-language lang="en">English</button><a class="arcade-return" href="https://ino0190.github.io/INOARCADE/#library">← アーケードに戻る</a><div class="brand"><img src="assets/farline-logo.svg" width="542" height="68" alt="SPACE SKIPPER"><span>遠星航路</span></div>
   </div>
   <nav aria-label="航行メニュー"><button id="mapBtn">星図 <kbd>M</kbd></button><button id="radioBtn">交信 <kbd>C</kbd></button><button id="sound" aria-pressed="true" aria-label="効果音">音 ON</button><button id="help">操作</button></nav>
 </header>
