@@ -35,11 +35,19 @@ const FarlineMarket=(()=>{
     velum:{name:'エダ',shop:'双鍵時計舗',welcome:'着いた時刻は北府の時計で、出る時刻は南府の時計で記帳するの。',opening:'この店は二つの環の連絡口にあるから、乗り換えの間に時計を預ける人が多いの。',story:'昔、祖父が二つの府の鐘を入れ替えてしまったことがあるのよ。',ask:'誰か気づいた？',more:'目を閉じても帰りの船が分かるっていう渡し守だけね。以来、北の鐘には銀、南の鐘には真鍮の留め具をつけているわ。'}
   };
 
+  for(const [i,port] of Farline.ports.entries()){
+    if(keepers[port.id])continue;
+    const local=Farline.finds[i];
+    keepers[port.id]={name:port.name+'の補給係',shop:port.name+'港購買所',welcome:'次の便までに、何を揃えましょう？',
+      opening:'荷物はこの台へどうぞ。帳面は新しくしてあります。',
+      story:'ここでは「'+local.name+'」の話がよく出るんですよ。',ask:'どんな話？',more:local.text};
+  }
   // Compare one-tonne trades the captain can finance on a single jump.
-  function bestTrade(port,credits){
+  function bestTrade(port,credits,range=Farline.ships[0].warpRange){
     let best=null;
-    for(const destination of port.links){
-      const buyer=Farline.ports[destination];
+    const from=Farline.ports.indexOf(port);
+    for(const [destination,buyer] of Farline.ports.entries()){
+      if(destination===from||Farline.distance(from,destination)>range)continue;
       port.price.forEach((price,i)=>{
         const sale=Farline.margin(buyer.price[i]),gain=sale-price;
         if(price<=credits&&gain>0&&(!best||gain>best.gain))best={i,buyer,sale,gain};

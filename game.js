@@ -1,5 +1,9 @@
 'use strict';
-(()=>{
+const enterPort = document.getElementById('titleStart');
+enterPort.disabled = false;
+enterPort.focus({preventScroll:true});
+enterPort.addEventListener('click', () => {
+  document.getElementById('gameTitle').close();
   const $=id=>document.getElementById(id),model=Farline,ports=model.ports,ships=model.ships;
   const key='farline.captain.1',soundKey='farline.fx';
   function read(name){try{return JSON.parse(localStorage.getItem(name));}catch{return null;}}
@@ -8,28 +12,17 @@
   const keys=new Set(),fingers=new Map();
   const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
   function btn(text,fn,cls){const e=node('button',text,cls);e.onclick=fn;return e;}
-  function notice(text,payments=[]){
+  function notice(text){
     if(!text)return;
     const toast=$('toast');$('portCall').hidden=true;
-    toast.textContent=text;toast.classList.toggle('paid',payments.length>0);
-    if(payments.length){
-      let total=0;
-      for(const item of payments){
-        total+=item.amount;
-        toast.append(node('small',item.label+(payments.length>1?'　＋'+fmt(item.amount)+' Cr':'')));
-      }
-      toast.append(node('strong','入金　＋'+fmt(total)+' Cr'),node('small','残高　'+fmt(game.s.credits)+' Cr'));
-      if(audio?.state==='running'&&!muted)eventAudio.credits(total);
-    }
-    toast.hidden=false;toastUntil=performance.now()+(payments.length?6400:3800);
+    toast.textContent=text;toast.hidden=false;toastUntil=performance.now()+3800;
   }
   function save(){
     if(!game.flight.docked)return;
     try{localStorage.setItem(key,JSON.stringify(game.s));}
     catch{
       if(!blockedSave){
-        const message='この環境では進行を保存できません。',toast=$('toast');
-        if(!toast.hidden&&toast.classList.contains('paid'))toast.append(node('small',message));else notice(message);
+        notice('この環境では進行を保存できません。');
       }
       blockedSave=true;
     }
@@ -84,9 +77,10 @@
       box.append(node('p','受注中 '+s.contracts.length+'件　·　貨物室の空き '+(game.ship.capacity-model.used(s))+' t','jobSummary'));
       for(const j of s.contracts){
         const selected=f.goal===j.to;
-        const route=btn(selected?'航路設定中':'この港へ',()=>{if(game.route(j.to)){save();refreshPort();}});
-        route.disabled=selected;route.setAttribute('aria-label',ports[j.to].name+'へ航路を設定');
-        const entry=row(j.name,'受注中　'+ports[j.to].name+'行き · '+j.mass+' t · '+fmt(j.pay)+' Cr',[route]);
+        const here=j.to===f.system;
+        const route=here?btn('荷物を渡す',()=>handover(j),'compactGold'):btn(selected?'航路設定中':'この港へ',()=>{if(game.route(j.to)){save();refreshPort();}});
+        route.disabled=!here&&selected;route.setAttribute('aria-label',here?j.name+'の荷物を渡す':ports[j.to].name+'へ航路を設定');
+        const entry=row(j.name,ports[j.to].name+'港 · '+model.deliveryDetails(j).recipient+' 宛 · '+j.mass+' t · '+fmt(j.pay)+' Cr',[route]);
         entry.classList.add('activeJob');entry.title=j.text;box.append(entry);
       }
       for(const j of model.offers(s)){
@@ -110,7 +104,7 @@
         const fit=model.outfit(s,i),ship=model.shipSpec(i,fit),price=model.shipPrice(i,f.system);
         const b=btn(i===s.ship?'搭乗中':owned?'乗換':'購入',()=>{notice(game.buyShip(i));save();refreshPort();});
         b.disabled=i===s.ship||(!owned&&s.credits<price)||model.used(s)>ship.capacity;
-        const entry=row(ship.name+'　'+ship.type,'全長 '+FarlineModels[ship.geometry].size[0].toFixed(1)+' m　·　'+ship.capacity+' t　·　最高速 '+ship.top+(owned?'':'　·　'+fmt(price)+' Cr')+(ship.faction?'　'+model.factions[ship.faction].name+(owned?'':' 領内限定'):''),[b]);
+        const entry=row(ship.name+'　'+ship.type,'全長 '+FarlineModels[ship.geometry].size[0].toFixed(1)+' m　·　'+ship.capacity+' t　·　跳躍 '+ship.warpRange+' 光年　·　最高速 '+ship.top+(owned?'':'　·　'+fmt(price)+' Cr')+(ship.faction?'　'+model.factions[ship.faction].name+(owned?'':' 領内限定'):''),[b]);
         const photo=node('img',null,'shipPortrait');FarlineAssets.setImage(photo,ship.image+'-hero');photo.alt='';
         const inspect=btn(null,()=>inspectShip(ship),'inspectShip');
         inspect.title=ship.name+'の外観を見る';inspect.setAttribute('aria-label',inspect.title);
@@ -119,6 +113,10 @@
     }else{
       box.append(node('p','船籍　無所属（独立船長）','note'));
       box.append(node('p','寄港 '+s.visited.length+' / '+ports.length+'　·　信号調査 '+s.survey.length+' / '+ports.length+'　·　配達 '+s.delivered+' 件','note'));
+      for(const r of s.receipts.slice().reverse()){
+        const record=node('details');record.append(node('summary',r.label+'　＋'+fmt(r.amount)+' Cr'),
+          node('p',ports[r.port].name+'港で'+r.recipient+'に'+r.item+'（'+r.mass+' t）を引き渡した。','note'));box.append(record);
+      }
       if(!s.survey.length)box.append(node('p','未調査の信号源があります。出港後に「目標切替」で選び、接近して調査できます。','note'));
       for(const i of s.survey.slice().reverse()){
         const record=node('details'),summary=node('summary',model.finds[i].name+'　／　'+ports[i].name);
@@ -191,7 +189,7 @@
       if(s.credits<Math.min(...port.price)){
         say('手持ちは'+fmt(s.credits)+' Crか。いちばん安い品でも1 t '+Math.min(...port.price)+' Crだよ。買い取りの相談なら乗れるよ。');return;
       }
-      const offer=FarlineMarket.bestTrade(port,s.credits);
+      const offer=FarlineMarket.bestTrade(port,s.credits,game.ship.warpRange);
       if(!offer){say('今の予算で買える品だと、隣の港へ運んでも利幅が出ないね。今回は仕入れを見送るのも手だよ。');return;}
       const {i,buyer,sale,gain}=offer,good=model.goods[i],price=port.price[i];
       say(good+'はうちで1 t '+price+' Cr。'+buyer.name+'なら'+sale+' Crで買い取るよ。ひと跳びで'+gain+' Crの儲けさ。',
@@ -244,11 +242,49 @@
       navigation='門まで '+Math.ceil(Math.hypot(f.x-gate.x,f.y-gate.y));
       if(f.gateTo!=null)navigation+=ready?'　／　ジャンプ可能':'　／　'+model.jumpRange+'以内でジャンプ';
     }
+    if(f.avoiding)navigation+='　／　接近防止 · '+f.avoiding;
     const jobs=game.s.contracts,next=jobs.find(j=>j.to===f.goal)||jobs[0];
     $('vector').textContent=f.dockPass?'港の誘導装置で'+f.dockPass:f.charge?'ジャンプ中…':navigation+'　／　速度 '+Math.round(Math.hypot(f.vx,f.vy))+(next?'　／　配達先 '+ports[next.to].name+(jobs.length>1?'（受注 '+jobs.length+'件）':''):'');
     $('act').textContent=f.dockPass|| (f.charge?'ジャンプ中':ready?taskText(f):'目標へ接近');$('act').disabled=!!(f.charge||f.dockPass);
     $('pilot').textContent=f.auto?'自動接近 解除':'自動接近';$('pilot').setAttribute('aria-pressed',String(f.auto));
     $('wayBtn').disabled=$('pilot').disabled=$('radioBtn').disabled=$('mapBtn').disabled=!!(f.charge||f.dockPass);footer();
+  }
+  function localDelivery(){return game.s.contracts.find(j=>j.to===game.s.port);}
+  function handover(job){
+    const {item,recipient}=model.deliveryDetails(job);
+    const box=showDialog('荷物の引き渡し');
+    box.append(node('small',ports[job.to].name+'港　／　'+recipient,'sub'),node('h3',job.name),
+      node('p','「'+ports[job.origin].name+'からの'+item+'ですね。荷札を確認してもいいですか？」','radioReply'),
+      node('p','納品　'+item+' · '+job.mass+' t　／　契約額 '+fmt(job.pay)+' Cr','note'));
+    const give=btn(item+'を渡す',()=>{
+      const receipt=game.deliver(job);if(!receipt)return;
+      save();refreshPort();showPayment([receipt],receipt.recipient+'「'+receipt.reply+'」');
+    },'primary');
+    const actions=node('div',null,'dialogActions');actions.append(give,btn('あとで渡す',close));box.append(actions);give.focus();
+  }
+  function showPayment(payments,message){
+    const box=showDialog('報酬を受け取りました'),total=payments.reduce((n,p)=>n+p.amount,0);
+    box.append(node('p',message,'radioReply'));
+    for(const p of payments){
+      box.append(node('strong',p.label),node('p',(p.item?p.item+' · '+p.mass+' t → '+p.recipient+'　／　':'')+fmt(p.amount)+' Cr','note'));
+    }
+    const counter=node('div',null,'creditCounter'),amount=node('strong','＋0'),unit=node('span',' Cr');
+    counter.setAttribute('aria-hidden','true');counter.append(amount,unit);
+    const spoken=node('span','入金 '+fmt(total)+' クレジット','srOnly');
+    const balance=node('p','所持金　'+fmt(game.s.credits-total)+' → '+fmt(game.s.credits)+' Cr','receiptBalance');
+    const next=game.flight.docked&&localDelivery();
+    const done=btn(next?'次の荷物を渡す':game.flight.docked?'港へ戻る':'航行に戻る',next?()=>handover(next):close,'primary');
+    spoken.id='paymentAmount';done.setAttribute('aria-describedby','paymentAmount');
+    box.append(counter,spoken,balance,done);done.focus();
+    if(audio?.state==='running'&&!muted)eventAudio.credits(total);
+    const start=performance.now(),duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:950;
+    function count(now){
+      if(!dialog.open||!counter.isConnected)return;
+      const phase=duration?Math.min(1,Math.max(0,(now-start)/duration)):1;
+      amount.textContent='＋'+fmt(Math.floor(total*(1-Math.pow(1-phase,2))));
+      if(phase<1)requestAnimationFrame(count);
+    }
+    count(start);
   }
   function takeEvents(){
     const e=game.takeEvent();if(!e)return;
@@ -270,9 +306,11 @@
     if(e.kind==='warpEntry'){fx('warpEntry');return;}
     if(e.entered)fx('warpEntry');
     else if(!e.payments?.length)fx(e.kind);
-    notice(e.text,e.payments);
+    if(!e.payments?.length)notice(e.text);
     if(e.kind==='dock'){clear();save();tab='jobs';$('mapBtn').disabled=false;}
     refreshPort();
+    if(e.payments?.length)showPayment(e.payments,e.text);
+    else if(e.kind==='dock'&&localDelivery())handover(localDelivery());
   }
   function depart(){wake();clear();game.depart(FarlineTraffic.playerBerth(game.flight.system,game.ship));refreshPort();$('sky').focus({preventScroll:true});notice(game.flight.dockPass?'整備庫から誘導出庫します。開口部を抜けると操船できます。':'「自船」の印が搭乗船です。手動で操船するか「目標へ接近」を押してください。');}
   function act(){wake();game.action();takeEvents();if(!game.flight.docked)flightUI();}
@@ -293,10 +331,24 @@
   function showMap(){
     if(game.flight.charge||game.flight.dockPass)return;
     const f=game.flight;mapPick=f.goal??f.system;
-    const box=showDialog('航路図'),chart=node('div',null,'chart'),cv=node('canvas');chart.append(cv);box.append(chart);
+    const box=showDialog('航路図'),viewport=node('div',null,'mapViewport'),chart=node('div',null,'chart'),cv=node('canvas');
+    const toolbar=node('div',null,'mapTools'),picker=node('select');
+    picker.setAttribute('aria-label','星系を選択');
+    ports.forEach((p,i)=>{const opt=node('option',p.name+(i===f.system?'（現在地）':''));opt.value=String(i);picker.append(opt);});
+    const zoom=btn('全域を見る',()=>{
+      const full=viewport.classList.toggle('overview');zoom.textContent=full?'詳細に戻る':'全域を見る';
+      center(mapPick);
+    });
+    function center(i){
+      const b=chart.querySelectorAll('.node')[i];
+      if(b)viewport.scrollTo(b.offsetLeft-viewport.clientWidth/2,b.offsetTop-viewport.clientHeight/2);
+    }
+    picker.onchange=()=>{select(Number(picker.value));center(mapPick);};
+    toolbar.append(node('strong',game.ship.name+'　直行圏 '+game.ship.warpRange+' 光年'),picker,zoom);
+    chart.append(cv);viewport.append(chart);box.append(toolbar,viewport);
     const info=node('div',null,'mapDetails'),actions=node('div',null,'dialogActions');box.append(info,actions);
     function select(idx){
-      mapPick=idx;const route=model.course(f.system,idx),p=ports[idx],all=[f.system,...route];
+      mapPick=idx;picker.value=String(idx);const route=model.course(f.system,idx,game.ship.warpRange),p=ports[idx],all=[f.system,...route];
       const picture=node('img',null,'portPortrait');picture.alt='';FarlineAssets.setImage(picture,p.station+'-hero');
       const details=node('div');
       details.append(node('h3',p.name+'　'+p.site),node('p',model.factions[p.faction].name+'　'+p.desc,'note'),node('small',(game.s.visited.includes(idx)?'寄港済み':'未寄港')+(game.s.survey.includes(idx)?'　·　信号調査済み':'')+(p.conflict?'　·　係争航路　'+model.factions[p.conflict.escort].name+'の護送船団3隻 ／ '+model.factions[p.conflict.blockade].name+'の封鎖艦隊3隻':''),'sub'));
@@ -309,21 +361,29 @@
       if(deliveries.length)details.append(node('small','届ける依頼　'+deliveries.map(j=>j.name).join('、'),'sub'));
       info.replaceChildren(details,picture);
       actions.replaceChildren();
-      if(idx===f.system)actions.append(node('small','現在地です。行きたい星を選んでください。'));
+      if(idx===f.system)actions.append(node('small','点線の内側は直接跳べます。目的地を選ぶと経由地が表示されます。'));
+      else if(!route.length)actions.append(node('small','この船の跳躍距離では到達できません。'));
       else{
-        const b=btn('航路を設定',()=>{game.route(idx);save();close();notice(p.name+'行きの航路を設定しました。');refreshPort();},'primary');
-        actions.append(b,node('small',all.map(i=>ports[i].name).join(' → ')+'　('+route.length+' 跳躍)'));
+        const b=btn('航路を設定',()=>{if(!game.route(idx))return;save();close();notice(p.name+'行きの航路を設定しました。');refreshPort();},'primary');
+        actions.append(b,node('small',all.map(i=>ports[i].name).join(' → ')+'　／　'+route.length+' 跳躍 · 初回 '+model.distance(f.system,route[0]).toFixed(1)+' 光年'));
       }
       chart.querySelectorAll('.node').forEach((b,i)=>{b.classList.toggle('selected',i===idx);b.setAttribute('aria-pressed',String(i===idx));});
       const g=cv.getContext('2d');cv.width=chart.clientWidth*2;cv.height=chart.clientHeight*2;
-      const at=i=>[ports[i].map[0]*cv.width/100,ports[i].map[1]*cv.height/100-11];
-      for(let i=0;i<ports.length;i++)for(const j of ports[i].links)if(j>i){
-        const link=all.some((k,n)=>n&&((k===i&&all[n-1]===j)||(k===j&&all[n-1]===i)));
-        g.beginPath();g.moveTo(...at(i));g.lineTo(...at(j));g.strokeStyle=link?'#e4b17e':'#475968';g.lineWidth=link?3.5:2;g.stroke();
+      const nodes=chart.querySelectorAll('.node');
+      const at=i=>{const dot=nodes[i].querySelector('i').getBoundingClientRect(),rect=cv.getBoundingClientRect();
+        return [(dot.left+dot.width/2-rect.left)*cv.width/rect.width,(dot.top+dot.height/2-rect.top)*cv.height/rect.height];};
+      const coords=ports.map((_,i)=>at(i)),[x,y]=coords[f.system],radius=game.ship.warpRange/model.chartSpan;
+      g.beginPath();g.ellipse(x,y,radius*cv.width,radius*cv.height,0,0,Math.PI*2);
+      g.fillStyle='rgba(86,191,186,.065)';g.fill();g.strokeStyle='#48767c';g.setLineDash([7,7]);g.stroke();g.setLineDash([]);
+      function line(i,j,ink,width){
+        g.beginPath();g.moveTo(...coords[i]);g.lineTo(...coords[j]);g.strokeStyle=ink;g.lineWidth=width;g.stroke();
       }
+      for(let i=0;i<ports.length;i++)for(const j of ports[i].links)if(j>i)line(i,j,'#364858',1.4);
+      for(let i=1;i<all.length;i++)line(all[i-1],all[i],'#efbc78',4);
+
     }
-    ports.forEach((p,i)=>{const b=btn('',()=>select(i),'node'+(i===f.system?' current':''));b.append(node('i'),node('span',p.name));if(p.conflict){b.classList.add('contested');b.setAttribute('aria-label',p.name+'（係争航路）');}b.style.left=p.map[0]+'%';b.style.top=p.map[1]+'%';b.style.setProperty('--node',p.colour);chart.append(b);});
-    select(mapPick);const obs=new ResizeObserver(()=>{if(dialog.open&&chart.isConnected)select(mapPick);else obs.disconnect();});obs.observe(chart);
+    ports.forEach((p,i)=>{const b=btn('',()=>select(i),'node'+(i===f.system?' current':''));b.append(node('i'),node('span',p.name));if(p.conflict){b.classList.add('contested');b.setAttribute('aria-label',p.name+'（係争航路）');}b.style.left=(100*p.map[0]/model.chartSpan)+'%';b.style.top=(100*p.map[1]/model.chartSpan)+'%';b.classList.toggle('inRange',i!==f.system&&model.distance(f.system,i)<=game.ship.warpRange);b.style.setProperty('--node',p.colour);chart.append(b);});
+    select(mapPick);center(mapPick);const obs=new ResizeObserver(()=>{if(dialog.open&&chart.isConnected)select(mapPick);else obs.disconnect();});obs.observe(chart);
     dialog.addEventListener('close',()=>obs.disconnect(),{once:true});
   }
   function distressRadio(){
@@ -587,7 +647,7 @@
       const old=game.ship,oldGeo=FarlineModels[old.geometry];
       stats.replaceChildren();
       const values=[['全長',oldGeo.size[0].toFixed(1),geometry.size[0].toFixed(1),'m'],['積載量',old.capacity,spec.capacity,'t'],
-        ['加速',old.accel,spec.accel,''],['最高速',old.top,spec.top,''],['旋回',Math.round(old.turn*180/Math.PI),Math.round(spec.turn*180/Math.PI),'°/秒']];
+        ['加速',old.accel,spec.accel,''],['制動で速度半減',(Math.log(2)/old.brakeRate).toFixed(2),(Math.log(2)/spec.brakeRate).toFixed(2),'秒'],['最高速',old.top,spec.top,''],['旋回',Math.round(old.turn*180/Math.PI),Math.round(spec.turn*180/Math.PI),'°/秒']];
       for(const [name,prev,next,unit] of values){
         const cell=node('div');cell.append(node('small',name),node('strong',(prev===next?next:prev+' → '+next)+(unit?' '+unit:'')));stats.append(cell);
       }
@@ -598,7 +658,7 @@
   }
   function help(){
     const box=showDialog('操船と寄港');
-    box.append(node('p','最初の一便は、イオラで「潮汐計を届ける」を受注して出港します。各星系のワープ門は1基です。星図で行き先を変更できます。門までの距離が'+model.jumpRange+'以内になると、航行中でも「ジャンプ」を押せます。自動接近に任せると門の正面で待機します。手動では光の輪を港側からくぐっても跳躍できます。到着した星系で港に低速で近づいて入港すると報酬が入ります。'));
+    box.append(node('p','最初の一便は、イオラで「潮汐計を届ける」を受注して出港します。各星系のワープ門は1基です。星図で行き先を変更できます。門までの距離が'+model.jumpRange+'以内になると、航行中でも「ジャンプ」を押せます。自動接近に任せると門の正面で待機します。手動では光の輪を港側からくぐっても跳躍できます。到着した星系で港に低速で近づいて入港したら受取人に荷物を渡してください。報酬と残高が表示されます。'));
     const dl=node('dl',null,'helpKeys');
     for(const [k,v] of [['↑ / W','推進。離しても船は慣性で流れます'],['← → / A D','回頭'],['↓ / S','制動'],['N / T','自動接近の切替 ／ 港・信号源・ワープ門を切替'],['Enter / J','目標へ接近、範囲内でジャンプ・入港・調査'],['M / Space','航路図 ／ パルス砲'],['C','自船宛の着信に応答。着信がないときは近くの船と交信。船にポインターを合わせると所属を表示。クリック・タップでその船と交信できます'],['寄港中','背景をドラッグして港を回転。背景にフォーカスして矢印キーでも回転できます'],['視点ボタン','「自船を観察」はドラッグで回転、ホイール・ピンチ・＋−で拡縮。「操縦席」はドラッグで見回し、「正面へ」で前を向きます'],['Esc','一時停止・再開']])dl.append(node('dt',k),node('dd',v));
     box.append(dl,node('p','星図・交信・操作画面を開いている間は時間が止まります。寄港と港内の取引で自動保存します。','note'));
@@ -662,4 +722,5 @@
     engineSound();portChannel(clock);view.draw(game,clock,game.flight.engineLoad,currentCall?.contact);requestAnimationFrame(frame);
   }
   soundButton();refreshPort();view.resize();window.addEventListener('resize',view.resize);requestAnimationFrame(frame);
-})();
+  if(localDelivery())handover(localDelivery());else $('launchBtn').focus({preventScroll:true});
+},{once:true});

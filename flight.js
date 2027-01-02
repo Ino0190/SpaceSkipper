@@ -23,7 +23,33 @@ const Farline=(()=>{
     {id:'sol',surface:'serein',station:'serein',gateBearing:102,faction:'earth',traffic:['tsubame','mizunagi','hibari'],name:'ソル',en:'SOL',site:'連邦艦隊母港',desc:'群島の補給基地から軌道港へ物資を送る、海に覆われた連邦の母星。桟橋では朝嶺と駆逐艦しらなみの整備班が交代する。',map:[13,14],links:[0,1],price:[42,104,158],colour:'#85bce8'},
     {id:'leuca',surface:'noctis',station:'ruria',gateBearing:-106,faction:'comet',traffic:['hayate','kamome','hakucho'],name:'レウカ',en:'LEUCA',site:'彗星艦隊泊地',desc:'彗冠同盟の外征艦隊が帰投する泊地。環状桟橋には母艦へ向かう連絡艇の発着灯が並ぶ。',map:[88,41],links:[4,5],price:[89,71,131],colour:'#9fdcc6'},
     {id:'velum',surface:'cindra',gateBearing:166,faction:'diarchy',traffic:['kamome','tsunagi','hibari'],name:'ヴェルム',en:'VELUM',site:'双環要塞オルビス',desc:'球殻の北に測時院、南に航路院を置く帝国の首府。白銀の客船環と、真鍮色の傾いた貨物環が取り巻く。自船は外環の青い灯を目印に接岸する。',map:[42,49],links:[2,3],price:[85,116,78],colour:'#c9b785'}
-  ].map(p=>({station:p.id,surface:p.id,...p}));
+  ].map((p,layout)=>({station:p.id,surface:p.id,...p,layout,map:p.map.map(n=>n+50)}));
+  const chartSpan=200;
+  const outerPorts=[
+    {id:'sala',name:'サラ',map:[24,55],layout:1,site:'氷湖観測港',price:[46, 119, 143],desc:'氷湖の厚みを測る観測艇が、湖面から採取した試料を運び込む。'},
+    {id:'neri',name:'ネリ',map:[49,26],layout:0,site:'種子保存港',price:[43, 134, 141],desc:'環状倉庫で種子を低温保存し、作付け前の港へ小分けして送る。'},
+    {id:'altair',name:'アルタ',map:[90,27],layout:5,site:'遠望測量港',price:[65, 78, 155],desc:'星間測量の基準鏡が並ぶ港。測距班は遠い便の観測記録を待っている。'},
+    {id:'fila',name:'フィラ',map:[138,33],layout:2,site:'結晶採掘港',price:[92, 108, 68],desc:'水晶鉱床の上に積み出し桟橋が浮かぶ。結晶箱は振動に弱い。'},
+    {id:'miren',name:'ミレン',map:[175,64],layout:1,site:'淡水輸送港',price:[39, 133, 126],desc:'氷の衛星から汲んだ淡水を、夜明けまでに外洋の補給船へ渡す。'},
+    {id:'arka',name:'アルカ',map:[175,106],layout:4,site:'深空通信港',price:[97, 68, 132],desc:'遠方から戻る電波を皿形アンテナの列が拾う。記録筒を急ぐ定期便が多い。'},
+    {id:'ravel',name:'ラヴェル',map:[165,148],layout:6,site:'耐熱炉材港',price:[103, 114, 62],desc:'赤熱した炉材を冷却桟橋で休ませてから、外縁の工場へ積み出す。'},
+    {id:'tono',name:'トノ',map:[135,174],layout:5,site:'帆布仕立港',price:[70, 73, 141],desc:'帆を修繕する白い乾燥棚が並ぶ。出帆前の船が風を待っている。'},
+    {id:'oria',name:'オリア',map:[93,175],layout:0,site:'穀物集荷港',price:[32, 122, 144],desc:'穀物サイロの出荷灯が一列に点る。大型船には袋ごと搬入する。'},
+    {id:'kesa',name:'ケサ',map:[53,166],layout:2,site:'隕鉄選鉱港',price:[99, 96, 60],desc:'隕石を選り分ける回転筒の先で、鉄を積む艀が接岸を待つ。'},
+    {id:'luto',name:'ルト',map:[22,134],layout:4,site:'夜光観測港',price:[88, 77, 151],desc:'恒星を遮る岩陰に観測棟が並ぶ。ドックの明かりは地表側にだけ向けてある。'},
+    {id:'pela',name:'ペラ',map:[23,94],layout:0,site:'外洋郵便港',price:[61, 85, 121],desc:'離れた星系の郵便船がここで行き違う。仕分け台に寄港先別の鈴が下がる。'}
+  ];
+  function distance(a,b){return Math.hypot(ports[a].map[0]-ports[b].map[0],ports[a].map[1]-ports[b].map[1]);}
+  for(const entry of outerPorts){
+    const base=ports[entry.layout];
+    ports.push({...entry,en:entry.id.toUpperCase(),station:base.station,surface:base.surface,
+      faction:base.faction,colour:base.colour,traffic:base.traffic,gateBearing:base.gateBearing,
+      links:[]});
+  }
+  for(let i=ports.length-outerPorts.length;i<ports.length;i++){
+    const nearby=ports.map((_,j)=>j).filter(j=>j!==i && distance(i,j)<=52).sort((a,b)=>distance(i,a)-distance(i,b)).slice(0,3);
+    for(const j of nearby)if(!ports[i].links.includes(j)){ports[i].links.push(j);ports[j].links.push(i);}
+  }
   const finds=[
     {name:'応答する測量艇',text:'消えかけた船名の下で青い灯が三度またたく。艇内の測量士は軌道港までの同乗を求めている。'},
     {name:'海鳴りの中継器',text:'無人の浮標が海面のうねりを電波に変えている。耳を澄ますと、低い和音の間に観測所の署名が聞こえた。'},
@@ -37,50 +63,79 @@ const Farline=(()=>{
     {name:'帰投灯の記憶',text:'かすかな灯を追うと、古い母艦の着艦標識が見つかった。点滅の並びを航海録に保存した。'},
     {name:'二つの標準時計',text:'古い時報ブイから、わずかに音の違う二つの鐘が届く。北府と南府で別々に守られてきた標準時が重なる瞬間を記録した。'}
   ];
+  finds.push(
+    {name:'氷下の水音',text:'氷の割れ目に沈んだ水中マイクが、半年ぶりに春の水流を拾った。'},
+    {name:'種子庫の時計',text:'予備電源で動く時計には、最後に庫内の種が芽吹いた日が残っていた。'},
+    {name:'折り畳み測距鏡',text:'展開し損ねた反射鏡を測ると、遠方の基準星が二つの像に分かれた。'},
+    {name:'青晶脈の標本箱',text:'放棄された採掘筏に、見習いが番号を振った青い結晶が並んでいた。'},
+    {name:'給水艇の笛',text:'空の給水タンクに風が通り、昔の出港合図と同じ音程で鳴っている。'},
+    {name:'遅れて届いた声',text:'遠距離中継器が最初の開港放送を返した。声の主はいまの港長の祖母だ。'},
+    {name:'冷えた試験炉',text:'停止した試験炉の内壁に、最後の焼成でできた七色の輪が残る。'},
+    {name:'風を待つ帆柱',text:'切れた観測帆を支えていた柱が、今も光圧を正確に報告している。'},
+    {name:'収穫船の量り',text:'古い集荷船から回収した秤に、初収穫の重さと日付が刻まれている。'},
+    {name:'赤い選鉱かご',text:'廃鉱のかごに残った石から、記録にない隕石群の軌道を特定した。'},
+    {name:'暗夜の露光板',text:'百回の夜を重ねた露光板に、肉眼では見えない青い尾が写っていた。'},
+    {name:'返送用の宛名板',text:'旧中継ポストの記憶から、霧で途絶えた便の最終寄港地が分かった。'}
+  );
   const goods=['保存食','精密部品','精錬材'];
   const ships=[
-    {name:'ツバメ',model:'tsubame',type:'連絡艇',capacity:6,accel:122,top:225,hull:100,cost:0},
-    {name:'カモメ',model:'kamome',type:'軽貨物船',capacity:16,accel:100,top:193,hull:140,cost:960},
-    {name:'ハヤテ',model:'hayate',type:'高速探査艇',capacity:8,accel:169,top:292,hull:110,cost:1420},
-    {name:'ミズナギ',model:'mizunagi',type:'液体輸送船',capacity:48,accel:74,top:158,turn:1.47,hull:190,cost:2080},
-    {name:'ハクチョウ',model:'hakucho',type:'星間客船',capacity:14,accel:107,top:241,turn:1.88,hull:150,cost:2380},
-    {name:'ヤドカリ',model:'yadokari',type:'救難曳船',capacity:5,accel:155,top:180,turn:3.46,hull:165,cost:720},
-    {name:'ヒバリ',model:'hibari',type:'電波観測船',capacity:7,accel:102,top:201,turn:2.32,hull:125,cost:1180},
-    {name:'シオン',model:'shion',type:'帆翼巡航船',faction:'nacre',capacity:8,accel:146,top:278,turn:2.75,hull:115,cost:1660},
-    {name:'クロガネ',model:'kurogane',type:'運鉱艀',faction:'forge',capacity:60,accel:86,top:176,turn:1.70,hull:182,cost:1820},
-    {name:'青羽',model:'aobane',type:'大気圏巡洋艦',faction:'zeon',capacity:28,accel:119,top:231,turn:1.85,hull:230,cost:3900},
-    {name:'岩城',model:'iwashiro',type:'重巡洋艦',faction:'zeon',capacity:44,accel:89,top:190,turn:1.48,hull:320,cost:6200},
-    {name:'紅凪',model:'beninagi',type:'大型旗艦',faction:'zeon',capacity:84,accel:62,top:154,turn:1.19,hull:470,cost:10800},
-    {name:'翠壁',model:'suiheki',type:'戦闘艦',faction:'comet',capacity:36,accel:87,top:188,turn:1.46,hull:375,cost:6900},
-    {name:'天蓋',model:'tengai',type:'航宙母艦',faction:'comet',capacity:56,accel:78,top:177,turn:1.36,hull:350,cost:8500},
-    {name:'ツナギ',model:'tsunagi',type:'三連コンテナ曳船',capacity:72,accel:65,top:159,turn:1.36,hull:178,cost:2740},
-    {name:'白妙',model:'shirotae',type:'長距離巡航艦',faction:'nacre',capacity:34,accel:101,top:237,turn:1.48,hull:285,cost:6460},
-    {name:'黒曜',model:'kokuyo',type:'楔形指揮艦',faction:'diarchy',capacity:52,accel:77,top:178,turn:1.29,hull:410,cost:7820},
-    {name:'朝嶺',model:'okita',type:'宇宙艦隊旗艦',faction:'earth',capacity:42,accel:91,top:198,turn:1.55,hull:345,cost:6650},
-    {name:'しらなみ',model:'yukikaze',type:'宇宙駆逐艦',faction:'earth',capacity:10,accel:153,top:265,turn:2.96,hull:158,cost:2560}
+    {name:'ツバメ',model:'tsubame',type:'連絡艇',warpRange:43,capacity:6,accel:122,top:225,hull:100,cost:0},
+    {name:'カモメ',model:'kamome',type:'軽貨物船',warpRange:46,capacity:16,accel:100,top:193,hull:140,cost:960},
+    {name:'ハヤテ',model:'hayate',type:'高速探査艇',warpRange:78,capacity:8,accel:169,top:292,hull:110,cost:1420},
+    {name:'ミズナギ',model:'mizunagi',type:'液体輸送船',warpRange:48,capacity:48,accel:74,top:158,turn:1.47,hull:190,cost:2080},
+    {name:'ハクチョウ',model:'hakucho',type:'星間客船',warpRange:65,capacity:14,accel:107,top:241,turn:1.88,hull:150,cost:2380},
+    {name:'ヤドカリ',model:'yadokari',type:'救難曳船',warpRange:42,capacity:5,accel:155,top:180,turn:3.46,hull:165,cost:720},
+    {name:'ヒバリ',model:'hibari',type:'電波観測船',warpRange:62,capacity:7,accel:102,top:201,turn:2.32,hull:125,cost:1180},
+    {name:'シオン',model:'shion',type:'帆翼巡航船',faction:'nacre',warpRange:82,capacity:8,accel:146,top:278,turn:2.75,hull:115,cost:1660},
+    {name:'クロガネ',model:'kurogane',type:'運鉱艀',faction:'forge',warpRange:45,capacity:60,accel:86,top:176,turn:1.70,hull:182,cost:1820},
+    {name:'青羽',model:'aobane',type:'大気圏巡洋艦',faction:'zeon',warpRange:64,capacity:28,accel:119,top:231,turn:1.85,hull:230,cost:3900},
+    {name:'岩城',model:'iwashiro',type:'重巡洋艦',faction:'zeon',warpRange:66,capacity:44,accel:89,top:190,turn:1.48,hull:320,cost:6200},
+    {name:'紅凪',model:'beninagi',type:'大型旗艦',faction:'zeon',warpRange:72,capacity:84,accel:62,top:154,turn:1.19,hull:470,cost:10800},
+    {name:'翠壁',model:'suiheki',type:'戦闘艦',faction:'comet',warpRange:66,capacity:36,accel:87,top:188,turn:1.46,hull:375,cost:6900},
+    {name:'天蓋',model:'tengai',type:'航宙母艦',faction:'comet',warpRange:70,capacity:56,accel:78,top:177,turn:1.36,hull:350,cost:8500},
+    {name:'ツナギ',model:'tsunagi',type:'三連コンテナ曳船',warpRange:48,capacity:72,accel:65,top:159,turn:1.36,hull:178,cost:2740},
+    {name:'白妙',model:'shirotae',type:'長距離巡航艦',faction:'nacre',warpRange:92,capacity:34,accel:101,top:237,turn:1.48,hull:285,cost:6460},
+    {name:'黒曜',model:'kokuyo',type:'楔形指揮艦',faction:'diarchy',warpRange:75,capacity:52,accel:77,top:178,turn:1.29,hull:410,cost:7820},
+    {name:'朝嶺',model:'okita',type:'宇宙艦隊旗艦',faction:'earth',warpRange:70,capacity:42,accel:91,top:198,turn:1.55,hull:345,cost:6650},
+    {name:'しらなみ',model:'yukikaze',type:'宇宙駆逐艦',faction:'earth',warpRange:61,capacity:10,accel:153,top:265,turn:2.96,hull:158,cost:2560}
   ];
   // Each port has work of its own. The second dispatch from Serein follows the first delivery.
   const jobs=[
-    {origin:0,to:1,name:'潮汐計を届ける',text:'セレインの観測所に交換用の潮汐計を運ぶ。最初の寄港に向いた、片道ひと跳びの仕事。',mass:2,pay:420},
-    {origin:0,to:2,name:'鉱夫たちの夕食',text:'タルス軌道港へ、夜勤の作業員向けの食料を届ける。',mass:3,pay:390},
-    {origin:1,to:4,name:'薄明の通信記録',text:'潮汐計が拾った古い呼出符号をノクティスへ。外縁航路を経由する観測所の続報。',mass:1,pay:840,after:0},
-    {origin:2,to:3,name:'造船所への鋳型',text:'ヴェスパーの造船所へ新型エンジン用の鋳型を運ぶ。',mass:4,pay:520},
-    {origin:4,to:0,name:'最終便の手紙',text:'廃止された灯台の記録が見つかった。イオラで待つ家族へ届けてほしい。',mass:1,pay:900,after:2},
-    {origin:1,to:5,name:'測光帆を航路院へ',text:'ルリアの船大工に、織り直した採光帆を届ける。',mass:3,pay:490},
-    {origin:5,to:4,name:'薄明域の新しい星暦',text:'航路院の星暦をノクティスの電波観測班に届ける。',mass:2,pay:470},
-    {origin:2,to:6,name:'三号炉の試験鉱',text:'タルスで選別した鉱石をシンドラの鋳造工場へ運ぶ。',mass:5,pay:530},
-    {origin:6,to:0,name:'自由港の交換リング',text:'イオラの係留桁に使う交換部材。満載の小型船は荷室の改装も検討したい。',mass:9,pay:760},
-    {origin:2,to:10,name:'要塞に時鐘の軸受を届ける',text:'タルスで仕上げた軸受をヴェルムの双環要塞へ。次の時報までに測時院が受け取りたいという。',mass:2,pay:510}
+    {origin:0,to:1,name:'潮汐計を届ける',item:'交換用の潮汐計',recipient:'観測技師 ナオ',reply:'次の満潮に間に合った。これで海底計の校正ができます。',text:'セレインの観測所に交換用の潮汐計を運ぶ。最初の寄港に向いた、片道ひと跳びの仕事。',mass:2,pay:420},
+    {origin:0,to:2,name:'鉱夫たちの夕食',item:'夜勤用の食料',recipient:'配膳係 トマ',reply:'交代まであと少し。温めて、坑道の詰め所に届けます。',text:'タルス軌道港へ、夜勤の作業員向けの食料を届ける。',mass:3,pay:390},
+    {origin:1,to:4,name:'薄明の通信記録',item:'潮汐計の通信記録',recipient:'通信解析員 イオ',reply:'この呼出符号です。夜の観測記録と照合してみます。',text:'潮汐計が拾った古い呼出符号をノクティスへ。外縁航路を経由する観測所の続報。',mass:1,pay:840,after:0},
+    {origin:2,to:3,name:'造船所への鋳型',item:'新型エンジンの鋳型',recipient:'鋳造主任 レン',reply:'刻印が図面と一致した。これで最初の一基を鋳られるよ。',text:'ヴェスパーの造船所へ新型エンジン用の鋳型を運ぶ。',mass:4,pay:520},
+    {origin:4,to:0,name:'最終便の手紙',item:'最終便の手紙',recipient:'灯台守の娘 ユラ',reply:'父の筆跡です。こんな遠くまで、届けてくれてありがとう。',text:'廃止された灯台の記録が見つかった。イオラで待つ家族へ届けてほしい。',mass:1,pay:900,after:2},
+    {origin:1,to:5,name:'測光帆を航路院へ',item:'織り直した採光帆',recipient:'船大工 セン',reply:'縫い目もしっかりしている。明日の便で張れます。',text:'ルリアの船大工に、織り直した採光帆を届ける。',mass:3,pay:490},
+    {origin:5,to:4,name:'薄明域の新しい星暦',item:'薄明域の星暦',recipient:'電波観測員 ルカ',reply:'次の電波窓が載っている。今夜さっそく使います。',text:'航路院の星暦をノクティスの電波観測班に届ける。',mass:2,pay:470},
+    {origin:2,to:6,name:'三号炉の試験鉱',item:'三号炉の試験鉱',recipient:'炉長 キリ',reply:'封印よし。温度が落ちないうちに三号炉へ回します。',text:'タルスで選別した鉱石をシンドラの鋳造工場へ運ぶ。',mass:5,pay:530},
+    {origin:6,to:0,name:'自由港の交換リング',item:'係留桁の交換リング',recipient:'桟橋主任 マキ',reply:'この径を待っていたよ。満船のうちに桁を直せそうだ。',text:'イオラの係留桁に使う交換部材。満載の小型船は荷室の改装も検討したい。',mass:9,pay:760},
+    {origin:2,to:10,name:'要塞に時鐘の軸受を届ける',item:'時鐘の軸受',recipient:'測時官 エン',reply:'ちょうど次の時報までに据え付けられます。',text:'タルスで仕上げた軸受をヴェルムの双環要塞へ。次の時報までに測時院が受け取りたいという。',mass:2,pay:510}
   ];
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),angle=x=>Math.atan2(Math.sin(x),Math.cos(x));
-  function course(from,to){
-    if(from===to || !ports[to])return [];
-    const queue=[[from]],seen=new Set([from]);
-    for(const p of queue)for(const n of ports[p[p.length-1]].links){
-      if(seen.has(n))continue;
-      const next=[...p,n];if(n===to)return next.slice(1);seen.add(n);queue.push(next);
+  // Routes minimize gate passages, then the total distance flown. Reuse them in the flight HUD.
+  const routes=new Map();
+  function course(from,to,range=ships[0].warpRange){
+    if(from===to||!ports[from]||!ports[to])return [];
+    const key=from+'/'+range;
+    if(!routes.has(key)){
+      const paths=ports.map(()=>null),lengths=ports.map(()=>Infinity);
+      paths[from]=[];lengths[from]=0;
+      let frontier=[from];
+      while(frontier.length){
+        const next=new Set();
+        for(const i of frontier)for(let j=0;j<ports.length;j++){
+          const leg=distance(i,j);
+          if(i===j||leg>range||paths[j]&&paths[j].length<=paths[i].length)continue;
+          const total=lengths[i]+leg;
+          if(total>=lengths[j])continue;
+          paths[j]=[...paths[i],j];lengths[j]=total;next.add(j);
+        }
+        frontier=[...next];
+      }
+      routes.set(key,paths);
     }
-    return [];
+    return routes.get(key)[to]||[];
   }
   const gates=ports.map(port=>{
     const heading=port.gateBearing*Math.PI/180,dx=Math.cos(heading),dy=Math.sin(heading);
@@ -90,19 +145,24 @@ const Farline=(()=>{
   const jumpDuration=1.04,jumpRange=150;
   const smoothStep=t=>t*t*(3-2*t);
   function fresh(){
-    return {version:1,port:0,credits:340,ship:0,owned:[0],cargo:[0,0,0],contracts:[],destination:null,completed:[],visited:[0],survey:[],survivor:null,delivered:0,outfits:{},recentCalls:[]};
+    return {version:1,port:0,credits:340,ship:0,owned:[0],cargo:[0,0,0],contracts:[],destination:null,completed:[],visited:[0],survey:[],survivor:null,delivered:0,outfits:{},recentCalls:[],receipts:[]};
   }
   function offers(s){
     const list=jobs.map((j,i)=>({...j,id:i})).filter(j=>j.origin===s.port&&!s.completed.includes(j.id)&&(j.after==null||s.completed.includes(j.after)));
     const p=ports[s.port],to=p.links[(s.delivered+s.port)%p.links.length];
     list.push({id:-1,origin:s.port,to,name:'定期郵便を運ぶ',text:ports[to].name+'港で待つ郵便局へ、封緘した郵袋を引き渡す。',mass:1,pay:230});
     const other=p.links[(s.delivered+s.port+1)%p.links.length];
-    const freight=['生活物資','観測機材','鉱石','補修用外板','記録媒体','測光装置','炉材','採光鏡の駆動部','医療用品','甲板用誘導灯','時鐘の交換部品'][s.port];
+    const freight=['生活物資','観測機材','鉱石','補修用外板','記録媒体','測光装置','炉材','採光鏡の駆動部','医療用品','甲板用誘導灯','時鐘の交換部品'][p.layout];
     for(const [id,target,mass,pay] of [[-2,to,12,870],[-3,other,32,2070]]){
       list.push({id,origin:s.port,to:target,mass,pay,name:freight+'の一括輸送（'+mass+' t）',
         text:ports[target].name+'の荷捌き場へ、'+freight+'をまとめて搬入する。'});
     }
     return list.filter(j=>!manifest(s).some(held=>held.origin===j.origin&&held.id===j.id));
+  }
+  function deliveryDetails(job){
+    if(job.id>=0&&jobs[job.id])return jobs[job.id];
+    if(job.id===-1)return {item:'封緘した郵袋',recipient:'郵便局の受取係',reply:'封印を確認しました。次の配達便に載せます。'};
+    return {item:job.name.split('の一括輸送')[0],recipient:'荷捌き場の検量係',reply:'伝票どおりの数量です。荷受け印を押しました。'};
   }
   // Version-one saves originally held a single contract.
   function manifest(s){
@@ -116,11 +176,18 @@ const Farline=(()=>{
     return {engine:item.engine===true,bay:item.bay===true,paint:Object.hasOwn(paints,item.paint)?item.paint:'stock',
       ownsEngine:item.ownsEngine===true||item.engine===true,ownsBay:item.ownsBay===true||item.bay===true};
   }
+  // Hull length sets the response of the manoeuvring jets. The stand-alone
+  // simulation estimates length from hull rating when the CAD catalogue is absent.
+  function handling(geometry,hull=100){
+    const length=(typeof FarlineModels!=='undefined'&&FarlineModels[geometry]?.size[0])||Math.max(9,hull*.18-9);
+    return clamp((10/length)**.43,.40,1.10);
+  }
   function shipSpec(i,fit){
     const ship=ships[i];
-    return {...ship,...art(ship,fit),engine:fit.engine,capacity:ship.capacity+(fit.bay?4:0),
-      accel:Math.round(ship.accel*(fit.engine?1.32:1)*(fit.bay ? .90 : 1)),
-      turn:(ship.turn??2.65)*(fit.bay ? .88 : 1),top:Math.round(ship.top*(fit.engine?1.16:1))};
+    const appearance=art(ship,fit),response=handling(appearance.geometry,ship.hull);
+    return {...ship,...appearance,brakeRate:3*response,helmTime:.12/response**1.6,engine:fit.engine,capacity:ship.capacity+(fit.bay?4:0),
+      accel:Math.round(ship.accel*response*(fit.engine?1.32:1)*(fit.bay ? .90 : 1)),
+      turn:(ship.turn??2.65)*response*(fit.bay ? .88 : 1),top:Math.round(ship.top*(fit.engine?1.16:1))};
   }
   function art(ship,fit){
     const geometry=ship.model+(fit.engine?'-e':'')+(fit.bay?'-b':'');
@@ -143,9 +210,10 @@ const Farline=(()=>{
     const models=typeof FarlineModels==='undefined'?{}:FarlineModels;
     const traffic=typeof FarlineTraffic==='undefined'?null:FarlineTraffic;
     const trafficWorld=traffic&&typeof createShipTraffic==='function'&&typeof FarlineShipHulls!=='undefined'?createShipTraffic(traffic,FarlineShipHulls):null;
-    let trafficTime=0,trafficPoses=null,lastContact='',contactAt=-Infinity;
+    let trafficTime=0,trafficPoses=null,lastContact='',contactAt=-Infinity,avoiding='',avoidUntil=0;
     let active=shipSpec(s.ship,outfit(s));
-    let docked=true,system=s.port,goal=ports[s.destination]&&s.destination!==s.port?s.destination:s.contracts[0]?.to??null,target='gate',auto=false,x=0,y=0,vx=0,vy=0,heading=0;
+    let docked=true,system=s.port,goal=ports[s.destination]&&s.destination!==s.port?s.destination:s.contracts.find(j=>j.to!==s.port)?.to??null,target='gate',auto=false,x=0,y=0,vx=0,vy=0,heading=0;
+    let yawRate=0;
     let pendingFind=false,transit=null,dockPass=null,engineLoad=0;
     let shield=active.hull,elapsed=0,charge=0,gun=0,encounter=null,drone=null,bolts=[],event=null,lastPort=s.port;
     let hail=null,raider=null,nextHail=0,guardRequested=false;
@@ -303,7 +371,7 @@ const Farline=(()=>{
       }
     }
     const surveyPos=()=>({x:-310*Math.cos(system*.5),y:310+43*Math.sin(system)});
-    function nextHop(){return course(system,goal)[0]??null;}
+    function nextHop(){return course(system,goal,active.warpRange)[0]??null;}
     function portBerth(){
       return traffic?.playerBerth(system,active);
     }
@@ -324,7 +392,7 @@ const Farline=(()=>{
     function along(g,px,py){return (px-g.x)*g.dx+(py-g.y)*g.dy;}
     function across(g,px,py){return -(px-g.x)*g.dy+(py-g.y)*g.dx;}
     function startJump(to,direction){
-      resetCalls();
+      yawRate=0;resetCalls();
       const gate=gates[system],depth=along(gate,x,y);
       direction??=depth>0 ? -1 : 1;
       const offset=across(gate,x,y),entered=depth*direction>=0&&Math.abs(offset)<gate.radius;
@@ -385,13 +453,13 @@ const Farline=(()=>{
       return active.name+'の改装が完了しました。';
     }
     function route(to){
-      if(!ports[to]||to===system||charge||dockPass)return false;
+      if(charge||dockPass||!course(system,to,active.warpRange).length)return false;
       goal=to;s.destination=to;target='gate';
       if(!docked&&range()<38)auto=true;
       return true;
     }
     function depart(berth){
-      if(!docked)return;resetCalls();docked=false;lastPort=s.port;target=goal!=null&&goal!==system?'gate':s.survey.includes(system)?'port':'survey';auto=false;pendingFind=false;charge=0;
+      if(!docked)return;yawRate=0;resetCalls();docked=false;lastPort=s.port;target=goal!=null&&goal!==system?'gate':s.survey.includes(system)?'port':'survey';auto=false;pendingFind=false;charge=0;
       x=berth?berth.x+40*Math.cos(berth.heading):0;y=berth?berth.z+40*Math.sin(berth.heading):131;
       vx=vy=0;const w=waypoint();heading=berth?berth.heading:Math.atan2(w.y-y,w.x-x);
       shield=active.hull;engineLoad=0;if(!encounter)enterSector();
@@ -455,17 +523,24 @@ const Farline=(()=>{
       if(s.survivor!=='aboard')return;
       s.survivor='home';deposit(payments,'測量士の送迎',300);
     }
+    function deliver(job){
+      if(!docked||job.to!==system||!s.contracts.includes(job))return null;
+      const {item,recipient,reply}=deliveryDetails(job);
+      const receipt={label:job.name,item,recipient,reply,mass:job.mass,amount:job.pay,port:system};
+      s.contracts=s.contracts.filter(j=>j!==job);s.delivered++;
+      if(job.id>=0)s.completed.push(job.id);
+      s.credits+=job.pay;
+      s.receipts=[...s.receipts,receipt];
+      if(goal==null||goal===system){goal=s.contracts.find(j=>j.to!==system)?.to??null;s.destination=goal;}
+      return receipt;
+    }
     function land(){
       resetCalls();docked=true;s.port=system;if(!s.visited.includes(system))s.visited.push(system);
-      const payments=[],delivered=s.contracts.filter(j=>j.to===system);
-      for(const j of delivered){
-        deposit(payments,j.name,j.pay);s.delivered++;if(j.id>=0)s.completed.push(j.id);
-      }
-      s.contracts=s.contracts.filter(j=>j.to!==system);
+      const payments=[];
       const passenger=s.survivor==='aboard';disembark(payments);
-      if(goal===system||goal==null)goal=s.contracts[0]?.to??null;
+      if(goal===system||goal==null)goal=s.contracts.find(j=>j.to!==system)?.to??null;
       s.destination=goal;engineLoad=0;shield=active.hull;auto=false;bolts=[];if(drone)drone.alert=false;
-      const text=delivered.length?(passenger?'配達・救助完了':'配達完了'):passenger?'救助完了':ports[system].name+'に入港。シールドを整備しました。';
+      const text=passenger?'救助完了':ports[system].name+'に入港。シールドを整備しました。';
       event={kind:'dock',text,payments};
     }
     function action(){
@@ -674,39 +749,37 @@ const Farline=(()=>{
       let thrust=k.thrust||0,turn=k.turn||0,brake=k.brake;
       if(thrust||turn||brake)auto=false;
       const gate=target==='gate'?gates[system]:null;
-      const portApproach=auto&&target==='port';
-      const finalApproach=portApproach||(auto&&gate&&dist<102);
-      if(finalApproach){
-        // The manoeuvring jets cancel cross-track velocity after a collision or a turn.
-        const bearing=portApproach?Math.atan2(dy,dx):gate.heading;
+      const guidance=auto;
+      if(guidance){
+        const alignGate=gate&&dist<102,portApproach=target==='port';
+        const bearing=alignGate?gate.heading:Math.atan2(dy,dx);
         const error=angle(bearing-heading);
-        turn=clamp(error/(ship.turn*dt),-1,1);
-        // Stop inside the clearance zone, before reaching the berth centre.
-        const desiredSpeed=portApproach?Math.min(ship.top*.85,Math.max(0,dist-dockingLimits().radius*.5)*.78):Math.min(64,dist*1.6);
+        turn=clamp(error/(ship.turn*ship.helmTime*4),-1,1);
+        const standOff=portApproach?dockingLimits().radius*.5:gate?0:16;
+        const remaining=Math.max(0,dist-standOff);
+        const stoppingSpeed=Math.sqrt(1.45*ship.accel*remaining);
+        const alignment=dist>110?Math.max(.15,Math.cos(error)):1;
+        const desiredSpeed=alignment*Math.min(stoppingSpeed,alignGate?64:ship.top*.85,remaining*(alignGate?1.6:.78));
+        // Steer the velocity vector as well as the bow. This cancels lateral drift
+        // before a slow-turning ship can settle into an orbit around its waypoint.
         const gain=desiredSpeed/Math.max(dist,.001);
         const ax=(dx*gain-vx)*3.2,ay=(dy*gain-vy)*3.2;
         const limit=Math.min(1,ship.accel/Math.max(.001,Math.hypot(ax,ay)));
         vx+=ax*limit*dt;vy+=ay*limit*dt;
         thrust=clamp((ax*Math.cos(heading)+ay*Math.sin(heading))*limit/ship.accel,0,1);
-        const settled=portApproach?readiness()&&speed<16:dist<.7&&speed<1.7&&Math.abs(error)<.008;
-        if(settled){
-          vx=vy=0;thrust=0;auto=false;
-        }
-      }else if(auto){
-        const left=angle(Math.atan2(dy,dx)-heading);turn=clamp(left*2.2,-1,1);
-        const aimSpeed=Math.min(ship.top*.85,Math.max(0,(dist-(gate?2:24))*.77));
-        brake=speed>aimSpeed+3;thrust=!brake&&Math.abs(left)<.5&&speed<aimSpeed?1:0;
-        if(!gate&&readiness()&&speed<16){auto=false;brake=true;thrust=0;vx=vy=0;}
+        const settled=gate?dist<.7&&speed<1.7&&Math.abs(error)<.008:readiness()&&speed<16;
+        if(settled){vx=vy=0;thrust=0;auto=false;}
       }
-      heading=angle(heading+turn*dt*ship.turn);
-      if(!finalApproach){
+      yawRate+=(turn*ship.turn-yawRate)*(1-Math.exp(-dt/ship.helmTime));
+      heading=angle(heading+yawRate*dt);
+      if(!guidance){
         vx+=Math.cos(heading)*thrust*ship.accel*dt;vy+=Math.sin(heading)*thrust*ship.accel*dt;
       }
       // One throttle envelope feeds both the nozzle plume and the engine voice.
       const response=thrust>engineLoad ? .085 : .15;
       engineLoad+=(thrust-engineLoad)*(1-Math.exp(-dt/response));
       if(engineLoad<.003)engineLoad=0;
-      const damp=Math.exp(-dt*(brake?3:.12));vx*=damp;vy*=damp;
+      const damp=Math.exp(-dt*(brake?ship.brakeRate:.12));vx*=damp;vy*=damp;
       const capped=Math.min(1,ship.top/(Math.hypot(vx,vy)||1));vx*=capped;vy*=capped;
       const oldX=x,oldY=y;x+=vx*dt;y+=vy*dt;
       if(gate&&!auto){
@@ -724,7 +797,7 @@ const Farline=(()=>{
         bolts.push({x:x+Math.cos(heading)*nose,y:y+Math.sin(heading)*nose,vx:vx+Math.cos(heading)*480,vy:vy+Math.sin(heading)*480,life:1.6,owner:'player',hostile:false});}
       updateSpace(dt);
     }
-    function flightState(){return {trafficTime,trafficPoses,docked,dockPass:dockPass?(dockPass.outbound?'出庫中':'入庫中'):null,height:dockPass?.height??14,system,goal,hail,distress,raider,gateTo:nextHop(),target,auto,engineLoad,x,y,vx,vy,heading,shield,elapsed,charge,jumpDirection:transit?.direction??1,bolts,drone,encounter};}
+    function flightState(){return {trafficTime,trafficPoses,avoiding:trafficTime<avoidUntil?avoiding:'',docked,dockPass:dockPass?(dockPass.outbound?'出庫中':'入庫中'):null,height:dockPass?.height??14,system,goal,hail,distress,raider,gateTo:nextHop(),target,auto,engineLoad,x,y,vx,vy,heading,shield,elapsed,charge,jumpDirection:transit?.direction??1,bolts,drone,encounter};}
     function tick(dt,k={}){
       if(!(dt>0))return;
       // Keep fast craft and rotating wings on the same small collision step as manual flight.
@@ -735,6 +808,8 @@ const Farline=(()=>{
         if(!trafficWorld)continue;
         const current=flightState(),result=trafficWorld.step(current,active,trafficTime,step);
         trafficPoses=result.poses;
+        if(result.avoiding){avoiding=result.avoiding;avoidUntil=trafficTime+.6;}
+        else if(docked||charge)avoidUntil=0;
         if(!docked&&!dockPass&&!charge){
           x=result.x;y=result.y;vx=result.vx;vy=result.vz;
           if(result.contact&&result.contact!==lastContact&&trafficTime-contactAt>2&&!event){
@@ -744,9 +819,9 @@ const Farline=(()=>{
         lastContact=result.contact||'';
       }
     }
-    return {s,get ship(){return active;},harborGuidance,requestCover,approachDistress,aidDistress,answerHail,quote,refit,accept,tradeLimit,trade,buyShip,route,depart,choose,readiness,action,recordFind,dismissFind(){pendingFind=false;},toggleAuto,waypoint,range,dockingLimits,tick,rescue,
+    return {s,get ship(){return active;},deliver,harborGuidance,requestCover,approachDistress,aidDistress,answerHail,quote,refit,accept,tradeLimit,trade,buyShip,route,depart,choose,readiness,action,recordFind,dismissFind(){pendingFind=false;},toggleAuto,waypoint,range,dockingLimits,tick,rescue,
       takeEvent(){const e=event;event=null;return e;},
       get flight(){return flightState();}};
   }
-  return {ports,gates,hullScale,stationScale,jumpDuration,jumpRange,finds,goods,ships,parts,paints,factions,outfit,shipSpec,shipPrice,soldAt,art,course,offers,used,margin,create};
+  return {ports,gates,distance,chartSpan,hullScale,stationScale,jumpDuration,jumpRange,finds,goods,ships,parts,paints,factions,handling,outfit,shipSpec,shipPrice,soldAt,art,course,deliveryDetails,offers,used,margin,create};
 })();

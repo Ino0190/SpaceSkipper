@@ -12,14 +12,14 @@ function createPortScene(canvas){
   const followCamera=new T.PerspectiveCamera(56,1,.8,6000),sky=createOrbitalSky(T);
   const eyeCamera=new T.PerspectiveCamera(64,1,.16,6000),helm=createFarlineHelm(T);
   let camera=surveyCamera;renderer.autoClear=false;
-  const ambient=new T.HemisphereLight(0xc7def4,0x344768,.91);
-  const sun=new T.DirectionalLight(0xffe5c6,2.74),rim=new T.DirectionalLight(0x7cc7ff,1.76);
+  const ambient=new T.HemisphereLight(0xc7def4,0x344768,.78);
+  const sun=new T.DirectionalLight(0xffe5c6,2.74),rim=new T.DirectionalLight(0x91b9d9,1.18);
   sun.position.set(-340,225,118);rim.position.set(150,90,-210);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-248,right:248,top:248,bottom:-248,near:80,far:850});
   sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.00018;sun.shadow.normalBias=.055;
   scene.add(ambient,sun,rim);for(const light of [ambient,sun,rim])light.layers.enable(1);
   const finish=createHullFinish(T),metal=finish.material;
-  const portFinish=FarlinePortFinish.create(T);
+  const portFinish=FarlinePortFinish.create(T,sky);
   portFinish.glow.scale.setScalar(traffic.stationScale);
   portFinish.glow.rotation.y=-traffic.stationHeading;scene.add(portFinish.glow);
   const foredeck=metal.clone(),glassFront={value:0};
@@ -458,7 +458,7 @@ function createPortScene(canvas){
     portFinish.setTime(time);
     sun.castShadow=dock||(!inspect&&Math.hypot(f.x,f.y)<320);
     if(inspect){
-      sun.position.set(-340,225,118);sun.color.setHex(0xffe5c6);rim.intensity=1.76;ambient.intensity=.91;
+      sun.position.set(-340,225,118);sun.color.setHex(0xffe5c6);rim.intensity=1.18;ambient.intensity=.78;
     }else{
       const azimuth=-1.29+.32*Math.sin(system*1.7);
       sun.position.set(350*Math.sin(azimuth),165+23*Math.cos(system),350*Math.cos(azimuth));

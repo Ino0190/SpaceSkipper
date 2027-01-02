@@ -1,7 +1,7 @@
 'use strict';
 const FarlineTraffic=(()=>{
   // Berths use the CAD station axes in metres. The second berth is for the player's ship.
-  const registers=[
+  const layouts=[
     {visitingFlags:['free','nacre',null],names:['星渡り','薄藤','綱千鳥','灯し火','水先月','銀笛','朝市'],convoy:['hayate','kamome'],cargo:'自由港の郵袋',berth:['tsubame',66,4,.06],player:[-67,-1,Math.PI],anchor:'mizunagi',
       pier:'東旅客桟橋',railOffset:10.74,work:'最後の乗客を待っています。展望席が先に埋まりました。'},
     {visitingFlags:[null,'free','free'],names:['潮耳','青泉','早波','浜便り','沖つ風','波標','潮箱'],convoy:['tsubame','kamome'],cargo:'採水容器',berth:['kamome',50,4,0],player:[-21,32,1.2],anchor:'hakucho',
@@ -25,6 +25,7 @@ const FarlineTraffic=(()=>{
     {visitingFlags:[null,'diarchy','diarchy'],names:['渡環','金糸','測標','朝鐘','夕鐘','双鍵','時刻表'],convoy:['hayate','kamome'],cargo:'航路標の交換部品',berth:['kamome',78,8,0],player:[-79,8,Math.PI],anchor:'tsubame',
       pier:'外環貨物桟橋',railOffset:-8,work:'時報ブイの時計を南府へ引き渡したら、整備済みの一組を受け取ります。'}
   ];
+  const registers=Farline.ports.map(port=>layouts[port.layout]);
   const work={
     hakucho:'客室から惑星が見えるよう、いま外側の周回航路を回っています。',
     shion:'帆に受けた光を測りながら、この区間の航路図を更新しています。',
@@ -82,7 +83,7 @@ const FarlineTraffic=(()=>{
       else if(i===6)ship=supplyShip(faction);
       else ship=guardShip(faction);
       const flag=i<r.visitingFlags.length?r.visitingFlags[i]:faction;
-      return {id:port.id+'-'+i,slot:i,system,name:i===7?guardNames[system]:r.names[i],ship,
+      return {id:port.id+'-'+i,slot:i,system,name:i===7?guardNames[port.layout]:r.names[i],ship,
         delivery:military&&i===6?{cargo:r.cargo,to:system}:null,
         fleet,role:fleet?['旗艦',military?'輸送艦':'輸送船','随伴艦'][i-5]:null,
         operator:flag===null?'無所属':Farline.factions[flag].name,to:port.links[(fleet?5:i)%port.links.length]};
@@ -107,7 +108,7 @@ const FarlineTraffic=(()=>{
     const model='naval-'+key;
     return {model,name,type,paint,geometry:model,image:model+(paint==='stock'?'':'-'+paint)};
   }
-  const garrisons=Farline.ports.map((port,system)=>guardCalls[system].map((name,i)=>({
+  const garrisons=Farline.ports.map((port,system)=>guardCalls[port.layout].map((name,i)=>({
     id:port.id+'-guard-'+i,slot:12+i,system,fleet:'garrison',faction:port.faction,name,
     role:i===0?'進入誘導':'港口警戒',operator:Farline.factions[port.faction].name,
     ship:guardShip(port.faction)
@@ -117,8 +118,13 @@ const FarlineTraffic=(()=>{
     id:specs.has(n.model)?'navy-'+n.model:(n.loads?'navy-supply-':'navy-')+n.faction,slot:14+i,system,fleet:'navy',orders:n,faction:n.faction,name:n.name,
     role:n.role||(n.loads?'補給任務':'巡航任務'),operator:Farline.factions[n.faction].name,ship:n.loads?supplyShip(n.faction):specs.has(n.model)?fleetShip(n.model,n.faction):navalHull(n.model,n.hull,n.type)
   })));
+  // Use the leader's pace on shared schedules so escorts, radio calls and deck launches stay together.
+  const routePace=new Map(navyRoutes.map(n=>{
+    const geometry=n.leader||navalContacts[0].find(c=>c.orders===n).ship.geometry;
+    return [n,.50+.50*Farline.handling(geometry)];
+  }));
   function deployment(n,time){
-    const step=time/n.period+.47,stop=Math.floor(step),route=n.route;
+    const step=time*(routePace.get(n)??1)/n.period+.47,stop=Math.floor(step),route=n.route;
     return {system:route[stop%route.length],next:route[(stop+1)%route.length],phase:step-stop};
   }
   function cargoReport(contact,time){
@@ -194,10 +200,12 @@ const FarlineTraffic=(()=>{
     const base=specs.get('hayate'),paint='vermilion';
     return {id:'raider',pirate:true,name:'黒帆',operator:'海賊船',system,slot:7,ship:{...base,...Farline.art(base,{paint}),paint}};
   });
-  const distressShips=[
+  const distressCrews=[
     ['浜茄子','kamome'],['浮標丸','mizunagi'],['赤錆','kurogane'],['綿雲','tsubame'],
     ['夜半','hayate'],['風待ち','shion'],['小炉','kamome'],['庭舟','kamome'],['潮鷺','tsubame'],['薄雲','hayate'],['鐘楼丸','kamome']
-  ].map(([name,model],system)=>{
+  ];
+  const distressShips=Farline.ports.map((port,system)=>{
+    const [name,model]=distressCrews[port.layout];
     const base=specs.get(model),paint='stock';
     return {id:'distress',distress:true,slot:8,system,name,operator:'無所属',ship:{...base,...Farline.art(base,{paint}),paint}};
   });
@@ -238,7 +246,9 @@ const FarlineTraffic=(()=>{
     return {x:stationScale*(c*x-s*z),z:stationScale*(s*x+c*z),heading:heading+stationHeading};
   }
   const lanes=[[195,151,0,0,.72,1],[307,87,16,130,2.14,-1],[225,145,-25,-36,3.93,1],[275,167,-18,28,1.68,1]];
-  const clockAt=(system,time)=>(time+system*7)%60;
+  // Both users of a shared berth, the crane and harbour radio follow the same clearance clock.
+  const berthPace=rosters.map(ships=>.5+.5*Math.min(Farline.handling(ships[3].ship.geometry),Farline.handling(ships[4].ship.geometry)));
+  const clockAt=(system,time)=>(time*berthPace[system]+system*7)%60;
   const smooth=t=>t*t*(3-2*t);
   function curve(a,b,c,d,t){
     const u=1-t;
@@ -319,7 +329,7 @@ const FarlineTraffic=(()=>{
         heading,height:85+8*Math.sin(a),status:['先導中','輸送中','随伴中'][slot-5],thrust:true};
     }
     const lane=contact.lane??slot;
-    const [rx,rz,ox,oz,phase,d]=lanes[lane],a=phase+d*time*contact.ship.top/(rx*10);
+    const [rx,rz,ox,oz,phase,d]=lanes[lane],a=phase+d*time*contact.ship.top*(.45+.55*Farline.handling(contact.ship.geometry))/(rx*10);
     const bearing=system*.39+lane*.29,c=Math.cos(bearing),s=Math.sin(bearing);
     const x=rx*Math.cos(a),z=rz*Math.sin(a),dx=-d*rx*Math.sin(a),dz=d*rz*Math.cos(a);
     return {x:ox+c*x-s*z,z:oz+s*x+c*z,heading:Math.atan2(s*dx+c*dz,c*dx-s*dz),

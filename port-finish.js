@@ -5,14 +5,14 @@ const FarlinePortFinish=(()=>{
   function surface(name,hex){
     if(name.endsWith('作業投光面'))return hex==='#d1ecff'?kind.strip:kind.flood;
     if(/クレーンの警戒灯|標識灯/.test(name))return kind.beacon;
-    if(/進入灯|誘導灯|表示灯|埋込灯|門側の作業灯|検疫灯/.test(name))return kind.guide;
+    if(/接岸灯|進入灯|誘導灯|表示灯|埋込灯|門側の作業灯|検疫灯/.test(name))return kind.guide;
     if(name==='発光湯口')return kind.furnace;
     if(name==='放射灯のレンズ')return kind.lens;
     if(name==='観測ドーム'||name==='棟の天窓')return kind.dome;
     if(/光電セル/.test(name))return kind.cell;
     if(/反射パネル|中央鏡/.test(name))return kind.dish;
     if(/耐火炉殻|鉱石受け 斜壁/.test(name))return kind.ceramic;
-    if(/摩耗板|整備床|作業床|冷却床・|エプロン|鋳造工場床|桟橋舗装/.test(name))return kind.deck;
+    if(/摩耗板|整備床|作業床|冷却床・|エプロン|鋳造工場床|桟橋舗装|客船桟橋|貨物桟橋|桟橋の耐圧床|受け渡しデッキ/.test(name))return kind.deck;
     if(hex==='#29738b')return kind.window;
     if(['#35444e','#687781','#929a9c','#202e39'].includes(hex))return kind.steel;
     return kind.paint;
@@ -24,19 +24,20 @@ const FarlinePortFinish=(()=>{
     const y=type===kind.flood||type===kind.strip?min.y-.04:max.y+.04;
     return [type,...[(min.x+max.x)/2,y,(min.z+max.z)/2].map(v=>Math.round(v*100)/100)];
   }
-  function create(T){
+  function create(T,planet){
     const pools=Array.from({length:8},()=>new T.Vector4()),flux=pools.map(()=>new T.Vector3());
     const time={value:0},active={value:0};
     const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.67,metalness:.16});
     material.extensions={derivatives:true};
     material.onBeforeCompile=shader=>{
-      Object.assign(shader.uniforms,{portPools:{value:pools},portFlux:{value:flux},portPoolCount:active,portTime:time});
+      Object.assign(shader.uniforms,{portPools:{value:pools},portFlux:{value:flux},portPoolCount:active,portTime:time,reflectedPlanet:planet.surface,planetLongitude:planet.longitude});
       shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
         attribute float surfaceKind; varying float pk; varying vec3 pp,pn;`)
         .replace('#include <begin_vertex>',`#include <begin_vertex>
           pk=surfaceKind; pp=position; pn=normal;`);
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
         varying float pk; varying vec3 pp,pn;
+        uniform sampler2D reflectedPlanet; uniform float planetLongitude;
         uniform vec4 portPools[8]; uniform vec3 portFlux[8]; uniform int portPoolCount; uniform float portTime;
         float joint(float x,float width){
           float aa=max(fwidth(x),.0002);
@@ -60,7 +61,16 @@ const FarlinePortFinish=(()=>{
           float bolt=length((abs(fract(uv)-.5)-vec2(.438,.397))*pitch);
           float stud=1.-smoothstep(.075,.075+max(.02,fwidth(bolt)),bolt);
           diffuseColor.rgb*=mix(1.,.79+.31*plateTone,detail)*(1.-.54*seam+.13*lip-.42*stud*detail);
-          if(deck)diffuseColor.rgb*=.77+.23*joint((m.x+m.y)*3.,.20);
+          if(deck){
+            // Maintenance lanes run along the working deck, with worn safety paint and metre marks.
+            float lane=abs(mod(m.y+6.,12.)-6.);
+            float stripe=1.-smoothstep(.07,.07+max(.025,fwidth(lane)),abs(lane-2.2));
+            float dash=joint(m.x*.5,.16);
+            float marks=stripe*(.28+.72*dash)*detail*(.56+.24*plateTone);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.43,.12),marks);
+            float tread=joint((m.x+m.y)*3.,.17);
+            diffuseColor.rgb*=.87+.13*tread;
+          }
           if(ceramic)diffuseColor.rgb*=mix(vec3(.75,.63,.51),vec3(1.24,1.08,.92),plateTone*.65+.35);
           if(steel)polish=.26;
         }else if(abs(pk-3.)<.4){
@@ -72,7 +82,7 @@ const FarlinePortFinish=(()=>{
           emission=mix(vec3(.17,.24,.26),(.10+.85*smoothstep(.22,.42,room))*tint,nearDetail)*(1.-.90*bars);
           diffuseColor.rgb*=.35;polish=.82;
         }else if(abs(pk-4.)<.4||pk>12.5){
-          float ribs=abs(pk-4.)<.4?joint(pp.y/1.65,.025):joint(m.x*.74,.024);
+          float ribs=abs(pk-4.)<.4?joint(pp.y/1.65,.025):max(joint(m.x/4.2,.012),joint(m.y/2.1,.014));
           diffuseColor.rgb*=1.-.42*ribs;polish=pk>12.5?.79:1.;
         }else if(abs(pk-5.)<.4){
           float grid=max(joint(m.x*1.32,.026),joint(m.y*1.96,.045));
@@ -94,6 +104,21 @@ const FarlinePortFinish=(()=>{
           float grazing=pow(1.-clamp(dot(eye,normal),0.,1.),2.);
           float band=exp(-pow((skyRay.y-.18)*4.8,2.));
           outgoingLight+=polish*vec3(.21,.38,.55)*(.09+.62*band+grazing*.40);
+          if(pk>12.5){
+            // A mirror facet sees either deep space or a portion of the planet below the dock.
+            vec3 down=normalize(vec3(.28,-.87,.41));
+            vec3 east=normalize(cross(down,vec3(0.,1.,0.)));
+            vec3 north=cross(east,down);
+            float mu=dot(skyRay,down);
+            vec2 disk=vec2(dot(skyRay,east),dot(skyRay,north))/.80;
+            vec3 globeNormal=vec3(disk,sqrt(max(.0001,1.-dot(disk,disk))));
+            vec2 uv=vec2(planetLongitude+atan(globeNormal.x,globeNormal.z)/6.2831853,.5+asin(clamp(globeNormal.y,-1.,1.))/3.1415927);
+            vec3 ground=texture2D(reflectedPlanet,uv).rgb;
+            float sunlit=.12+.83*max(0.,dot(globeNormal,normalize(vec3(-.55,.43,.71))));
+            float visible=smoothstep(.59,.61,mu);
+            vec3 reflected=mix(vec3(.008,.013,.025),ground*sunlit+.035*vec3(.4,.65,.96),visible);
+            outgoingLight=outgoingLight*.44+reflected*.72;
+          }
           for(int i=0;i<8;i++){
             if(i>=portPoolCount)break;
             vec3 delta=portPools[i].xyz-pp;float dist=length(delta);

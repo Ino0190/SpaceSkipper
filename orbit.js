@@ -75,7 +75,7 @@ function createOrbitalSky(T){
         const tex=loader.load(FarlineSurfaces[id]);tex.colorSpace=T.SRGBColorSpace;
         tex.wrapS=T.RepeatWrapping;textures.set(id,tex);
       }
-      uniforms.surface.value=textures.get(id);uniforms.air.value.setHex(atmospheres[current]);
+      uniforms.surface.value=textures.get(id);uniforms.air.value.setHex(atmospheres[Farline.ports[current].layout]);
       ring.visible=current===0||current===3;uniforms.ringed.value=Number(ring.visible);
       rig.rotation.set(.34+current*.025,0,.26-current*.038,'ZXY');
       uniforms.localSun.value.copy(sunlight).applyQuaternion(inverseRig.copy(rig.quaternion).invert());
@@ -100,5 +100,5 @@ function createOrbitalSky(T){
     uniforms.longitude.value=.12+current*.133+(time*.0008)%1;
     renderer.render(sky,camera);
   }
-  return {draw};
+  return {draw,surface:uniforms.surface,longitude:uniforms.longitude};
 }

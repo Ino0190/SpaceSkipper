@@ -8,6 +8,7 @@ function createHullFinish(T,portIds=Farline.ports.map(p=>p.id)){
   };
   const ports=new Set(portIds);
   function kind(id,hex){
+    if(id.startsWith('beninagi')&&hex==='#8ac7d0')return 2;
     if(!ports.has(id) && (hex==='#f2b954'||hex==='#e8c37b'))return 7;
     if(hex==='#29738b'&&ports.has(id))return 3;
     return surfaces[hex]||0;
@@ -30,14 +31,20 @@ function createHullFinish(T,portIds=Farline.ports.map(p=>p.id)){
         return n.y>max(n.x,n.z)?hullPos.xz:n.x>n.z?hullPos.zy:hullPos.xy;
       }`)
       .replace('#include <color_fragment>',`#include <color_fragment>
-        vec2 m=skinUV();vec3 glazing=vec3(0.);
+        vec2 m=skinUV();vec3 glazing=vec3(0.);float plateVariation=0.;float exposedEdge=0.;
         if(finish<1.5){
           // Stagger the longitudinal joints; tone down grooves once the plates become subpixel.
           vec2 tile=m/vec2(3.9,1.63);tile.x+=.37*floor(tile.y);
           float seam=max(groove(tile.x,.012),groove(tile.y,.018));
           float variation=fract(sin(dot(floor(tile),vec2(15.7,8.63)))*2351.);
           float detail=1.-smoothstep(.15,.60,max(fwidth(m.x)/3.9,fwidth(m.y)/1.63));
-          diffuseColor.rgb*=mix(1.,.94+.12*variation,detail)*(1.-.39*seam);
+          // The raised edge catches sunlight; fasteners follow the panel margins in CAD metres.
+          vec2 edge=abs(fract(tile)-.5)*vec2(3.9,1.63);
+          float screw=length(edge-vec2(1.82,.68));
+          float rivet=(1.-smoothstep(.035,.035+max(.012,fwidth(screw)),screw))*detail;
+          exposedEdge=max(groove(tile.x+.014,.009),groove(tile.y+.022,.011))*detail;
+          plateVariation=(variation-.5)*detail;
+          diffuseColor.rgb*=1.+.19*plateVariation-.34*seam+.13*exposedEdge-.38*rivet;
         }else if(finish<3.5){
           vec2 windowUV=m/vec2(.93,.88);float mullion=max(groove(windowUV.x,.105),groove(windowUV.y,.12));
           if(finish>2.5){
@@ -51,7 +58,8 @@ function createHullFinish(T,portIds=Farline.ports.map(p=>p.id)){
           diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.43,.54,.84),vec3(.18,.21,.25),bus);
         }`)
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-        if(finish>.5&&finish<3.5)roughnessFactor=finish>1.5?.18:.38;`)
+        if(finish<1.5)roughnessFactor=clamp((finish>.5?.37:.60)+plateVariation*.17-exposedEdge*.18,.21,.78);
+        else if(finish<3.5)roughnessFactor=.18;`)
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
         totalEmissiveRadiance+=glazing;
         if(finish>3.5&&finish<4.5)totalEmissiveRadiance+=vColor*1.45;
